@@ -1,0 +1,41 @@
+<div class="analytics-container">
+  <div class="analytics-header">
+    <h2>Trading Analytics</h2>
+    <div class="symbol-selector">
+      <label for="symbolSelect">Chart Symbol:</label>
+      <select id="symbolSelect" (change)="onSymbolChange($event)" [value]="selectedSymbol">
+        <option *ngFor="let symbol of availableSymbols" [value]="symbol">
+          {{ symbol }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-wrapper line-chart-wrapper">
+      <div class="chart-title">Last 50 Prices - {{ selectedSymbol }}</div>
+      <canvas 
+        #lineChart
+        baseChart
+        type="line"
+        [data]="lineChartData"
+        [options]="lineChartOptions"
+      ></canvas>
+    </div>
+
+    <div class="chart-wrapper bar-chart-wrapper">
+      <div class="chart-title">Trade Volume by Symbol</div>
+      <canvas 
+        #barChart
+        baseChart
+        type="bar"
+        [data]="barChartData"
+        [options]="barChartOptions"
+      ></canvas>
+    </div>
+  </div>
+
+  <div *ngIf="recentTrades.length === 0" class="empty-state">
+    <div class="empty-message">Waiting for trade data...</div>
+  </div>
+</div>

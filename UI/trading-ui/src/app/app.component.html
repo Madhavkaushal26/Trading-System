@@ -1,0 +1,23 @@
+<div class="app-container">
+  <header class="top-bar">
+    <div class="header-content">
+      <h1>{{ title }}</h1>
+      <nav class="nav-links">
+        <a routerLink="/live" [class.active]="isActive('/live')">Live Blotter</a>
+        <a routerLink="/options" [class.active]="isActive('/options')">Options Pricing</a>
+        <a routerLink="/analytics" [class.active]="isActive('/analytics')">Analytics</a>
+      </nav>
+      <div class="connection-badge">
+        <div 
+          class="status-dot" 
+          [style.background-color]="getStatusColor(connectionStatus$ | async)"
+        ></div>
+        <span class="status-label">{{ connectionStatus$ | async }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

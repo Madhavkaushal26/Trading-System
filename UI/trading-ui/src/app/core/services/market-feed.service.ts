@@ -1,0 +1,73 @@
+import { Injectable } from '@angular/core';
+import { RxStomp } from '@stomp/rx-stomp';
+import { Observable, BehaviorSubject, Subject } from 'rxjs';
+import { TradeEvent } from '../models/trade-event.model';
+import { OptionPriceEvent } from '../models/option-price-event.model';
+import SockJS from 'sockjs-client';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class MarketFeedService {
+  private rxStomp: RxStomp;
+  private connectionStatusSubject = new BehaviorSubject<string>('DISCONNECTED');
+  private tradesSubject = new Subject<TradeEvent>();
+  private optionsSubject = new Subject<OptionPriceEvent>();
+
+  trades$: Observable<TradeEvent>;
+  options$: Observable<OptionPriceEvent>;
+  connectionStatus$ = this.connectionStatusSubject.asObservable();
+
+  constructor() {
+    this.rxStomp = new RxStomp();
+    this.trades$ = this.tradesSubject.asObservable();
+    this.options$ = this.optionsSubject.asObservable();
+    this.initializeStompClient();
+  }
+
+  private initializeStompClient(): void {
+    this.rxStomp.configure({
+      webSocketFactory: () => new SockJS('http://localhost:8085/ws'),
+      reconnectDelay: 5000,
+      heartbeatIncoming: 4000,
+      heartbeatOutgoing: 4000,
+      debug: (msg: string) => console.log('[STOMP]', msg)
+    });
+
+    this.rxStomp.activate();
+
+    this.rxStomp.connected$.subscribe(() => {
+      this.connectionStatusSubject.next('CONNECTED');
+      this.subscribeToTopics();
+    });
+  }
+
+  private subscribeToTopics(): void {
+    this.rxStomp.watch('/topic/trades').subscribe((msg: any) => {
+      try {
+        const trade = JSON.parse(msg.body) as TradeEvent;
+        this.tradesSubject.next(trade);
+      } catch (e) {
+        console.error('Error parsing trade message:', e);
+      }
+    });
+
+    this.rxStomp.watch('/topic/options').subscribe((msg: any) => {
+      try {
+        const option = JSON.parse(msg.body) as OptionPriceEvent;
+        this.optionsSubject.next(option);
+      } catch (e) {
+        console.error('Error parsing option message:', e);
+      }
+    });
+  }
+
+  getConnectionStatus(): Observable<string> {
+    return this.connectionStatus$;
+  }
+
+  disconnect(): void {
+    this.rxStomp.deactivate();
+    this.connectionStatusSubject.next('DISCONNECTED');
+  }
+}

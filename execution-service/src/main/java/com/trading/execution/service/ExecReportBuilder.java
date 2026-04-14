@@ -1,0 +1,71 @@
+package com.trading.execution.service;
+
+import com.trading.events.TradeEvent;
+import com.trading.events.ExecutionReportEvent;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Helper component to build ExecutionReportEvent from TradeEvent for a specific
+ * side.
+ * Each TradeEvent produces two execution reports: one for buy side, one for
+ * sell side.
+ */
+@Slf4j
+@Component
+public class ExecReportBuilder {
+
+    /**
+     * Build an ExecutionReportEvent for one side of a trade.
+     * 
+     * @param trade Trade event with both buy and sell side data
+     * @param side  "buy" or "sell" - determines which side's data to use
+     * @return ExecutionReportEvent with correct cumQty, leavesQty, execType,
+     *         ordStatus
+     */
+    public ExecutionReportEvent buildForSide(TradeEvent trade, String side) {
+        boolean isBuy = "buy".equalsIgnoreCase(side);
+
+        // Extract side-specific fields from trade event
+        String orderId = isBuy ? trade.getBuyOrderId() : trade.getSellOrderId();
+        String clOrdId = isBuy ? trade.getBuyClOrdId() : trade.getSellClOrdId();
+        BigDecimal leavesQty = isBuy ? trade.getBuyLeavesQty() : trade.getSellLeavesQty();
+        BigDecimal cumQty = isBuy ? trade.getBuyCumQty() : trade.getSellCumQty();
+
+        // Determine execution and order status based on leavesQty
+        // '2' = Fill (fully filled), '1' = PartialFill (partially filled)
+        char execType = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? '2' : '1';
+        char ordStatus = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? '2' : '1';
+
+        // Side: '1' = Buy, '2' = Sell
+        char sideChar = isBuy ? '1' : '2';
+
+        // Build exec ID with side suffix to uniquely identify each side of trade
+        String execId = trade.getExecId() + (isBuy ? "-B" : "-S");
+
+        var report = ExecutionReportEvent.builder()
+                .clOrdId(clOrdId)
+                .orderId(orderId)
+                .execId(execId)
+                .symbol(trade.getSymbol())
+                .side(sideChar)
+                .cumQty(cumQty)
+                .leavesQty(leavesQty)
+                .lastQty(trade.getExecQty())
+                .lastPx(trade.getExecPrice())
+                .execType(execType)
+                .ordStatus(ordStatus)
+                .build();
+
+        // Set inherited BaseEvent fields (not part of ExecutionReportEvent builder)
+        report.setEventId(UUID.randomUUID().toString());
+        report.setEventTime(Instant.now().toString());
+        report.setEventType("EXEC_REPORT");
+
+        return report;
+    }
+}

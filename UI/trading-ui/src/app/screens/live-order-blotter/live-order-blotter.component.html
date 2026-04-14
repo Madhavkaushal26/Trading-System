@@ -1,0 +1,54 @@
+<div class="blotter-container">
+  <div class="blotter-header">
+    <div class="header-controls">
+      <button class="pause-button" (click)="togglePause()" [class.paused]="isPaused">
+        {{ isPaused ? '▶ Resume' : '⏸ Pause' }}
+      </button>
+      
+      <select class="symbol-filter" (change)="onSymbolChange($event)">
+        <option value="">All Symbols</option>
+        <option *ngFor="let symbol of availableSymbols" [value]="symbol">
+          {{ symbol }}
+        </option>
+      </select>
+    </div>
+    <div class="trade-count">
+      {{ filteredTrades.length }} / {{ recentTrades.length }} trades
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="trades-table">
+      <thead>
+        <tr>
+          <th class="col-time">DateTime</th>
+          <th class="col-symbol">Symbol</th>
+          <th class="col-side">Side</th>
+          <th class="col-qty">Qty</th>
+          <th class="col-price">Price</th>
+          <th class="col-id">Trade ID</th>
+        </tr>
+      </thead>
+    </table>
+
+    <cdk-virtual-scroll-viewport itemSize="32" class="trades-viewport">
+      <table class="trades-table">
+        <tbody>
+          <tr 
+            *cdkVirtualFor="let trade of filteredTrades"
+            class="trade-row"
+          >
+            <td class="col-time">{{ formatDateTime(getTime(trade)) }}</td>
+            <td class="col-symbol">{{ trade.symbol }}</td>
+            <td class="col-side" [ngClass]="getSideClass(trade.side)">
+              {{ trade.side }}
+            </td>
+            <td class="col-qty">{{ getQty(trade) }}</td>
+            <td class="col-price">{{ formatPrice(getPrice(trade)) }}</td>
+            <td class="col-id">{{ getTradeId(trade) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </cdk-virtual-scroll-viewport>
+  </div>
+</div>

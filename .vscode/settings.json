@@ -1,0 +1,9 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "mvn clean": true,
+        "tasklist": true,
+        "mvn compile": true,
+        "mvn package": true
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
+}

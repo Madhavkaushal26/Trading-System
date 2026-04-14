@@ -1,0 +1,8 @@
+com\trading\gateway\FixInboundHandler.class
+com\trading\gateway\FixOutboundConsumer.class
+com\trading\gateway\config\KafkaConfig.class
+com\trading\gateway\config\KafkaProducerConfig.class
+com\trading\gateway\FixGatewayServiceApplication.class
+com\trading\gateway\config\FixSessionConfig.class
+com\trading\gateway\SessionRegistry.class
+com\trading\gateway\config\KafkaConsumerConfig.class

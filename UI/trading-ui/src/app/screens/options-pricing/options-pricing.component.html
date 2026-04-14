@@ -1,0 +1,46 @@
+<div class="options-container">
+  <div class="options-header">
+    <h2>Options Pricing</h2>
+    <div class="option-count">{{ sortedSymbols.length }} contracts</div>
+  </div>
+
+  <div class="cards-grid">
+    <div 
+      *ngFor="let symbol of sortedSymbols"
+      class="option-card"
+      [class.pulse]="hasPulse(symbol)"
+    >
+      <div class="card-header">
+        <div class="symbol">{{ symbol }}</div>
+        <div class="timestamp">{{ formatDateTime(getOptionData(symbol)?.eventTime || '') }}</div>
+      </div>
+
+      <div class="card-body">
+        <div class="price-row">
+          <div class="price-label">Spot</div>
+          <div class="price-value">{{ formatPrice(getOptionData(symbol)?.spotPrice || 0) }}</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="price-row call-row">
+          <div class="price-label">Call</div>
+          <div class="price-value call">{{ formatPrice(getOptionData(symbol)?.callPrice || 0) }}</div>
+        </div>
+
+        <div class="price-row put-row">
+          <div class="price-label">Put</div>
+          <div class="price-value put">{{ formatPrice(getOptionData(symbol)?.putPrice || 0) }}</div>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="contract-id">{{ getOptionData(symbol)?.contractId }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="sortedSymbols.length === 0" class="empty-state">
+    <div class="empty-message">Waiting for option prices...</div>
+  </div>
+</div>

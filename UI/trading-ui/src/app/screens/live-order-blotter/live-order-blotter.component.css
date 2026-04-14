@@ -1,0 +1,192 @@
+.blotter-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  padding: 20px;
+  gap: 16px;
+}
+
+.blotter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: var(--bg-secondary);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.header-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pause-button {
+  padding: 8px 16px;
+  background-color: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--mono-font);
+  transition: all 200ms ease-out;
+}
+
+.pause-button:hover {
+  opacity: 0.8;
+}
+
+.pause-button.paused {
+  background-color: #ff9f43;
+}
+
+.symbol-filter {
+  padding: 8px 12px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono-font);
+  cursor: pointer;
+  min-width: 120px;
+}
+
+.symbol-filter:hover {
+  border-color: var(--accent);
+}
+
+.symbol-filter option {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.trade-count {
+  font-family: var(--mono-font);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.table-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: var(--bg-secondary);
+}
+
+.trades-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+
+.trades-table thead {
+  position: sticky;
+  top: 0;
+  background-color: #0a0a0a;
+  z-index: 10;
+  border-bottom: 2px solid var(--accent);
+}
+
+.trades-table th {
+  padding: 12px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-right: 1px solid var(--border);
+}
+
+.trades-table th:last-child {
+  border-right: none;
+}
+
+.trades-viewport {
+  flex: 1;
+}
+
+.trade-row {
+  display: table-row;
+  border-bottom: 1px solid var(--border);
+  transition: background-color 100ms ease;
+}
+
+.trade-row:hover {
+  background-color: #1a2a2a;
+}
+
+.trades-table td {
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.trades-table td:last-child {
+  border-right: none;
+}
+
+.col-time {
+  width: 12%;
+  color: var(--text-secondary);
+}
+
+.col-symbol {
+  width: 15%;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.col-side {
+  width: 12%;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.side-buy {
+  color: #22c55e;
+}
+
+.side-sell {
+  color: #ff6b6b;
+}
+
+.col-qty {
+  width: 15%;
+  text-align: right;
+  padding-right: 16px;
+}
+
+.col-price {
+  width: 18%;
+  text-align: right;
+  padding-right: 16px;
+  color: var(--text-primary);
+}
+
+.col-id {
+  width: 28%;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+@media (max-width: 1280px) {
+  .col-id {
+    display: none;
+  }
+
+  .col-symbol {
+    width: 20%;
+  }
+
+  .col-time {
+    width: 15%;
+  }
+}

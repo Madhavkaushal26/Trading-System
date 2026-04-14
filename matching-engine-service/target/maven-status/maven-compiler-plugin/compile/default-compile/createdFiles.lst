@@ -1,0 +1,14 @@
+com\trading\matching\config\OrderBootstrapConfig.class
+com\trading\matching\service\OrderBootstrapService.class
+com\trading\matching\domain\BookOrder.class
+com\trading\matching\consumer\CancelConsumer.class
+com\trading\matching\entity\Order$OrderBuilder.class
+com\trading\matching\consumer\NewOrderConsumer.class
+com\trading\matching\MatchingEngineApplication.class
+com\trading\matching\entity\Order.class
+com\trading\matching\config\KafkaConfig.class
+com\trading\matching\registry\OrderBookRegistry.class
+com\trading\matching\repository\OrderRepository.class
+com\trading\matching\domain\OrderBook.class
+com\trading\matching\domain\BookOrder$BookOrderBuilder.class
+com\trading\matching\consumer\ReplaceConsumer.class
