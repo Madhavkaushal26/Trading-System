@@ -1,3 +1,4 @@
+com\trading\order\cache\OrderCache.class
 com\trading\order\cache\SecurityMasterCache.class
 com\trading\order\consumer\CancelConsumer.class
 com\trading\order\controller\OrderController.class

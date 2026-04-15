@@ -9,6 +9,13 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 /**
  * WebSocket and STOMP configuration.
  * Configures STOMP endpoints for client connections and message broker routing.
+ * 
+ * STOMP Topics:
+ * - /topic/trades: executed trades (bid/ask prices, quantities)
+ * - /topic/options: option prices (calls and puts)
+ * - /topic/market: market data (bid/ask quotes from file poller)
+ * - /topic/executions: execution report events (order status, fills,
+ * rejections)
  */
 @Configuration
 @EnableWebSocketMessageBroker

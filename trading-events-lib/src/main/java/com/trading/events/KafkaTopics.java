@@ -32,4 +32,7 @@ public class KafkaTopics {
 
     /** Topic for rejected orders */
     public static final String ORDERS_REJECTED = "orders.rejected";
+
+    /** Topic for market data quotes from file poller */
+    public static final String MARKET_DATA = "market.data";
 }

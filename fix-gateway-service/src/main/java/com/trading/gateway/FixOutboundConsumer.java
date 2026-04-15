@@ -24,6 +24,7 @@ import quickfix.field.Side;
 import quickfix.field.Symbol;
 import quickfix.field.Text;
 import quickfix.field.TransactTime;
+import quickfix.field.MsgSeqNum;
 import quickfix.fix44.ExecutionReport;
 
 import java.time.LocalDateTime;
@@ -50,9 +51,12 @@ public class FixOutboundConsumer {
      * Consume ExecutionReportEvent from executions.ack topic.
      * Build FIX ExecutionReport and send to MiniFix.
      * If ExecType is 0 (New ack), store the ClOrdId→OrderId mapping.
+     * 
+     * Synchronizes message sending to prevent sequence number gaps when
+     * multiple Kafka consumers process messages concurrently.
      */
     @KafkaListener(topics = KafkaTopics.EXECUTIONS_ACK, groupId = "fix-gateway-group")
-    public void handleExecReport(ExecutionReportEvent event) {
+    public synchronized void handleExecReport(ExecutionReportEvent event) {
         try {
             log.debug("Consumed ExecutionReportEvent: clOrdId={}, execType={}",
                     event.getClOrdId(), event.getExecType());
@@ -108,17 +112,19 @@ public class FixOutboundConsumer {
                 report.set(new Text(event.getRejectReason()));
             }
 
-            // Get target session
+            // Get target session - use actual session to let QuickFIX/J manage sequence
+            // numbers
             SessionID target = sessionRegistry.getAny()
                     .orElseThrow(() -> {
                         log.warn("No active FIX sessions available for sending ExecutionReport");
                         return new IllegalStateException("No active FIX sessions");
                     });
 
-            // Send to target
+            // Send to target (QuickFIX/J Session.sendToTarget is synchronized internally)
             Session.sendToTarget(report, target);
-            log.info("Sent ExecutionReport to FIX: clOrdId={}, execType={}, ordStatus={}",
-                    event.getClOrdId(), event.getExecType(), event.getOrdStatus());
+            log.info("✅ Sent ExecutionReport to FIX: clOrdId={}, execType={}, ordStatus={}, seqNum={}",
+                    event.getClOrdId(), event.getExecType(), event.getOrdStatus(),
+                    report.getHeader().getField(new quickfix.field.MsgSeqNum()).getValue());
 
             // If this is a new ack (ExecType='0'), store the ClOrdId→OrderId mapping
             if (event.getExecType() == '0') {
@@ -135,9 +141,11 @@ public class FixOutboundConsumer {
     /**
      * Consume OrderRejectEvent from orders.rejected topic.
      * Build FIX ExecutionReport with ExecType=8, OrdStatus=8 (Rejected).
+     * 
+     * Synchronized to prevent concurrent sequence number conflicts.
      */
     @KafkaListener(topics = KafkaTopics.ORDERS_REJECTED, groupId = "fix-gateway-group")
-    public void handleOrderRejected(OrderRejectEvent event) {
+    public synchronized void handleOrderRejected(OrderRejectEvent event) {
         try {
             log.debug("Consumed OrderRejectEvent: clOrdId={}, reason={}",
                     event.getClOrdId(), event.getReason());
@@ -166,8 +174,9 @@ public class FixOutboundConsumer {
 
             // Send to target
             Session.sendToTarget(report, target);
-            log.info("Sent rejection ExecutionReport to FIX: clOrdId={}, reason={}",
-                    event.getClOrdId(), event.getReason());
+            log.info("✅ Sent rejection ExecutionReport to FIX: clOrdId={}, reason={}, seqNum={}",
+                    event.getClOrdId(), event.getReason(),
+                    report.getHeader().getField(new quickfix.field.MsgSeqNum()).getValue());
 
         } catch (IllegalStateException e) {
             log.warn("Failed to send rejection: {}", e.getMessage());

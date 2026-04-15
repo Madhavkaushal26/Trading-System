@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -50,44 +51,90 @@ public class OrderBootstrapService {
             log.info("Found {} NEW orders in database. Loading into order book...", newOrders.size());
 
             // Add each order to the order book
+            int successCount = 0;
+            int failureCount = 0;
+
             for (Order order : newOrders) {
                 try {
+                    // Validate essential fields
+                    if (order.getOrderId() == null || order.getOrderId().isEmpty()) {
+                        log.warn("Skipping order: missing orderId");
+                        failureCount++;
+                        continue;
+                    }
+                    if (order.getSymbol() == null || order.getSymbol().isEmpty()) {
+                        log.warn("Skipping order {}: missing symbol", order.getOrderId());
+                        failureCount++;
+                        continue;
+                    }
+                    if (order.getSide() == null) {
+                        log.warn("Skipping order {}: missing side", order.getOrderId());
+                        failureCount++;
+                        continue;
+                    }
+                    if (order.getQuantity() == null || order.getQuantity().signum() <= 0) {
+                        log.warn("Skipping order {}: invalid quantity={}", order.getOrderId(), order.getQuantity());
+                        failureCount++;
+                        continue;
+                    }
+                    if (order.getPrice() == null || order.getPrice().signum() < 0) {
+                        log.warn("Skipping order {}: invalid price={}", order.getOrderId(), order.getPrice());
+                        failureCount++;
+                        continue;
+                    }
+
+                    // Calculate remaining quantity intelligently
+                    BigDecimal remainingQty = order.getLeavesQty();
+                    if (remainingQty == null || remainingQty.signum() < 0) {
+                        // If leavesQty is null/invalid, recalculate it
+                        BigDecimal cumQty = order.getCumQty() != null ? order.getCumQty() : java.math.BigDecimal.ZERO;
+                        remainingQty = order.getQuantity().subtract(cumQty);
+                        log.debug("Recalculated remainingQty for {}: {} - {} = {}",
+                                order.getOrderId(), order.getQuantity(), cumQty, remainingQty);
+                    }
+
                     // Convert database Order to BookOrder
                     BookOrder bookOrder = BookOrder.builder()
                             .orderId(order.getOrderId())
-                            .clOrdId(order.getClOrdId())
+                            .clOrdId(order.getClOrdId() != null ? order.getClOrdId() : order.getOrderId())
                             .symbol(order.getSymbol())
                             .side(order.getSide())
-                            .ordType('2') // Assume limit orders (not all orders were necessarily limit)
+                            .ordType('2') // Assume limit orders
                             .price(order.getPrice())
-                            .remainingQty(order.getLeavesQty() != null ? order.getLeavesQty() : order.getQuantity())
+                            .remainingQty(remainingQty)
                             .originalQty(order.getQuantity())
                             .arrivedAt(order.getTimestamp() != null ? order.getTimestamp() : Instant.now())
                             .build();
 
-                    // Add to order book (but don't try to match)
+                    // Add to order book
                     var orderBook = orderBookRegistry.getOrCreate(order.getSymbol());
 
-                    // Add directly to book without matching (these are historical orders that
-                    // already exist)
                     if (order.getSide() == '1') {
-                        // Buy side - sorted HIGH to LOW
+                        // Buy side
                         orderBook.addBidOrder(bookOrder);
+                        log.info("✅ Loaded BUY order: {} {} @ {} (leaves={})",
+                                order.getOrderId(), order.getQuantity(), order.getPrice(), remainingQty);
                     } else {
-                        // Sell side - sorted LOW to HIGH
+                        // Sell side
                         orderBook.addAskOrder(bookOrder);
+                        log.info("✅ Loaded SELL order: {} {} @ {} (leaves={})",
+                                order.getOrderId(), order.getQuantity(), order.getPrice(), remainingQty);
                     }
 
-                    log.debug("Loaded order: {} {} {} @ {} (leaves={})",
-                            order.getOrderId(), order.getSide() == '1' ? "BUY" : "SELL",
-                            order.getQuantity(), order.getPrice(), order.getLeavesQty());
+                    successCount++;
 
+                } catch (NullPointerException npe) {
+                    log.error("❌ NPE loading order {}: missing field", order != null ? order.getOrderId() : "null",
+                            npe);
+                    failureCount++;
                 } catch (Exception e) {
-                    log.error("Error loading order {} into order book", order.getOrderId(), e);
+                    log.error("❌ Error loading order {}: {}", order != null ? order.getOrderId() : "null",
+                            e.getMessage(), e);
+                    failureCount++;
                 }
             }
 
-            log.info("=== BOOTSTRAP COMPLETE: {} orders loaded into order book ===", newOrders.size());
+            log.info("=== BOOTSTRAP COMPLETE: {} succeeded, {} failed ===", successCount, failureCount);
 
         } catch (Exception e) {
             log.error("Critical error during order bootstrap", e);

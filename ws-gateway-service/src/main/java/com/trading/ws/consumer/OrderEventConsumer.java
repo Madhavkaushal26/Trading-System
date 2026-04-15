@@ -1,12 +1,15 @@
 package com.trading.ws.consumer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.trading.events.KafkaTopics;
 import com.trading.events.OrderEvent;
 import com.trading.events.ValidatedOrderEvent;
 import com.trading.ws.store.MarketStateStore;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
@@ -25,13 +28,18 @@ public class OrderEventConsumer {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     /**
      * Consume order events and broadcast to WebSocket clients.
      * New orders from FIX → Kafka orders.new → WS Gateway → WebSocket → UI
      */
     @KafkaListener(topics = KafkaTopics.ORDERS_NEW, groupId = "ws-gateway-group")
-    public void consumeNewOrder(OrderEvent order) {
+    public void consumeNewOrder(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
+            OrderEvent order = objectMapper.convertValue(record.value(), OrderEvent.class);
+
             log.debug("Received order event: clOrdId={}, symbol={}, qty={}",
                     order.getClOrdId(), order.getSymbol(), order.getQuantity());
 
@@ -50,8 +58,10 @@ public class OrderEventConsumer {
                     order.getQuantity(),
                     order.getPrice());
 
+            ack.acknowledge();
         } catch (Exception e) {
             log.error("Error consuming order event", e);
+            ack.acknowledge(); // Ack to avoid infinite retry loop
         }
     }
 
@@ -59,8 +69,10 @@ public class OrderEventConsumer {
      * Consume validated orders
      */
     @KafkaListener(topics = KafkaTopics.ORDERS_VALIDATED, groupId = "ws-gateway-group")
-    public void consumeValidatedOrder(ValidatedOrderEvent order) {
+    public void consumeValidatedOrder(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
+            ValidatedOrderEvent order = objectMapper.convertValue(record.value(), ValidatedOrderEvent.class);
+
             log.debug("Received validated order event: clOrdId={}, symbol={}",
                     order.getClOrdId(), order.getSymbol());
 
@@ -70,8 +82,10 @@ public class OrderEventConsumer {
 
             log.info("✓ BROADCAST VALIDATED ORDER {} to UI clients", order.getClOrdId());
 
+            ack.acknowledge();
         } catch (Exception e) {
             log.error("Error consuming validated order event", e);
+            ack.acknowledge(); // Ack to avoid infinite retry loop
         }
     }
 }

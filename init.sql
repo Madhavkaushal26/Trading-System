@@ -14,7 +14,6 @@ CREATE TABLE orders (
     exec_type CHAR(1),
     last_exec_id VARCHAR(100),
     last_exec_time TIMESTAMPTZ,
-    ord_status VARCHAR(20),
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -46,15 +45,34 @@ CREATE TABLE customer_master (
     credit_limit NUMERIC(20,2)
 );
 
--- Seed security_master with 5 symbols
+-- Seed security_master with 13 symbols
 INSERT INTO security_master (symbol, description, lot_size) VALUES
     ('GOOG', 'Alphabet Inc.', 1),
     ('MSFT', 'Microsoft Corporation', 1),
     ('IBM', 'International Business Machines Corp', 1),
     ('AAPL', 'Apple Inc.', 1),
-    ('AMZN', 'Amazon.com Inc.', 1);
+    ('AMZN', 'Amazon.com Inc.', 1),
+    ('TSLA', 'Tesla', 1),
+    ('SPY', 'S&P 500 ETF', 1),
+    ('QQQ', 'Nasdaq ETF', 1),
+    ('ORCL', 'Oracle', 1),
+    ('CSCO', 'Cisco', 1),
+    ('DIS', 'Disney', 1),
+    ('MA', 'Mastercard', 1),
+    ('BAC', 'Bank of America', 1)
+    ON CONFLICT DO NOTHING;
 
 -- Seed customer_master with two clients
 INSERT INTO customer_master (customer_code, customer_name, customer_type, credit_limit) VALUES
     ('CLIENT_A', 'Retail Investment LLC', 'RETAIL', 500000.00),
-    ('CLIENT_B', 'Institutional Capital Partners', 'INSTITUTIONAL', 50000000.00);
+    ('CLIENT_B', 'Institutional Capital Partners', 'INSTITUTIONAL', 50000000.00)
+    ON CONFLICT DO NOTHING;
+
+-- Create indexes for performance
+CREATE INDEX IF NOT EXISTS idx_orders_symbol ON orders(symbol);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_cl_ord ON orders(cl_ord_id);
+CREATE INDEX IF NOT EXISTS idx_exec_order ON executions(order_id);
+CREATE INDEX IF NOT EXISTS idx_exec_symbol ON executions(symbol);
+CREATE INDEX IF NOT EXISTS idx_exec_matched ON executions(matched_at);

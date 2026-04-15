@@ -37,9 +37,20 @@ public class ExecReportBuilder {
         BigDecimal cumQty = isBuy ? trade.getBuyCumQty() : trade.getSellCumQty();
 
         // Determine execution and order status based on leavesQty
-        // '2' = Fill (fully filled), '1' = PartialFill (partially filled)
-        char execType = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? '2' : '1';
-        char ordStatus = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? '2' : '1';
+        // Trade executions are always fills: '1' = PartialFill, '2' = Fill (fully filled)
+        // Note: NEW ('0') acks are sent by order-service, not from trade events
+        char execType;
+        char ordStatus;
+
+        if (leavesQty.compareTo(BigDecimal.ZERO) == 0) {
+            // Fully filled (leavesQty == 0)
+            execType = '2';
+            ordStatus = '2';
+        } else {
+            // Partially filled (0 < leavesQty < orderQty)
+            execType = '1';
+            ordStatus = '1';
+        }
 
         // Side: '1' = Buy, '2' = Sell
         char sideChar = isBuy ? '1' : '2';

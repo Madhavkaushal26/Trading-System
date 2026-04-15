@@ -19,8 +19,8 @@ public class KafkaProducerConfig {
     /**
      * Producer factory for OptionPriceEvent serialization.
      */
-    @Bean
-    public ProducerFactory<String, OptionPriceEvent> producerFactory(KafkaProperties kafkaProperties) {
+    @Bean(name = "optionPriceProducerFactory")
+    public ProducerFactory<String, OptionPriceEvent> optionPriceProducerFactory(KafkaProperties kafkaProperties) {
         return new DefaultKafkaProducerFactory<>(
                 kafkaProperties.buildProducerProperties(null),
                 new org.apache.kafka.common.serialization.StringSerializer(),
@@ -31,8 +31,8 @@ public class KafkaProducerConfig {
      * Kafka template for sending OptionPriceEvents.
      */
     @Bean
-    public KafkaTemplate<String, OptionPriceEvent> kafkaTemplate(
-            ProducerFactory<String, OptionPriceEvent> producerFactory) {
-        return new KafkaTemplate<>(producerFactory);
+    public KafkaTemplate<String, OptionPriceEvent> optionPriceKafkaTemplate(
+            ProducerFactory<String, OptionPriceEvent> optionPriceProducerFactory) {
+        return new KafkaTemplate<>(optionPriceProducerFactory);
     }
 }

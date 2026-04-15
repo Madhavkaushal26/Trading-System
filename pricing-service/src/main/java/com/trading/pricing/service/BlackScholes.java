@@ -51,15 +51,21 @@ public final class BlackScholes {
 
     /**
      * Call option price using Black-Scholes formula.
+     * Includes numerical stability checks for edge cases.
      *
      * @param S     Current spot price
      * @param K     Strike price
      * @param T     Time to expiry (years)
      * @param r     Risk-free rate (annual)
      * @param sigma Volatility (annual)
-     * @return Call option price
+     * @return Call option price (or 0 if inputs invalid)
      */
     public static double callPrice(double S, double K, double T, double r, double sigma) {
+        // Numerical stability: validate inputs
+        if (S <= 0 || K <= 0 || sigma <= 0) {
+            return 0.0;
+        }
+
         if (T <= 0) {
             return Math.max(S - K, 0);
         }
@@ -79,15 +85,21 @@ public final class BlackScholes {
     /**
      * Put option price using Black-Scholes formula.
      * Via put-call parity: put = call - S + K*e^(-r*T)
+     * Includes numerical stability checks for edge cases.
      *
      * @param S     Current spot price
      * @param K     Strike price
      * @param T     Time to expiry (years)
      * @param r     Risk-free rate (annual)
      * @param sigma Volatility (annual)
-     * @return Put option price
+     * @return Put option price (or 0 if inputs invalid)
      */
     public static double putPrice(double S, double K, double T, double r, double sigma) {
+        // Numerical stability: validate inputs
+        if (S <= 0 || K <= 0 || sigma <= 0) {
+            return 0.0;
+        }
+
         if (T <= 0) {
             return Math.max(K - S, 0);
         }

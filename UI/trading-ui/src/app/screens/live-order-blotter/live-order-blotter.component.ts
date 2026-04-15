@@ -159,6 +159,10 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
 
   getSideClass(side: string): string {
     if (!side) return '';
-    return side.toUpperCase() === 'BUY' ? 'side-buy' : 'side-sell';
+    const upper = side.toUpperCase();
+    if (upper === 'BUY') return 'side-buy';
+    if (upper === 'SELL') return 'side-sell';
+    if (upper === 'MATCH') return 'side-match';
+    return '';
   }
 }

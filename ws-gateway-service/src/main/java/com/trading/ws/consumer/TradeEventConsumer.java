@@ -1,11 +1,14 @@
 package com.trading.ws.consumer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.trading.events.KafkaTopics;
 import com.trading.events.TradeEvent;
 import com.trading.ws.store.MarketStateStore;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
@@ -27,12 +30,17 @@ public class TradeEventConsumer {
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     /**
      * Consume trade events and broadcast to WebSocket clients.
      */
     @KafkaListener(topics = KafkaTopics.TRADES_EXECUTED, groupId = "ws-gateway-group")
-    public void consumeTrade(TradeEvent trade) {
+    public void consumeTrade(ConsumerRecord<String, Object> record, Acknowledgment ack) {
         try {
+            TradeEvent trade = objectMapper.convertValue(record.value(), TradeEvent.class);
+
             log.debug("Received trade event: {}", trade.getExecId());
 
             // Store in market state for catch-up
@@ -52,11 +60,10 @@ public class TradeEventConsumer {
             uiTrade.put("price", trade.getExecPrice() != null ? trade.getExecPrice().doubleValue() : 0);
             uiTrade.put("timestamp", trade.getMatchedAt() != null ? trade.getMatchedAt() : trade.getEventTime());
 
-            // For display: show buyer order ID and mark as BUY execution
-            // (or use seller ID depending on what makes sense for UI)
-            uiTrade.put("orderId", trade.getBuyOrderId());
+            // Trades are matches between buy and sell orders - show as MATCH
+            uiTrade.put("orderId", trade.getExecId());
             uiTrade.put("clOrdId", trade.getBuyClOrdId());
-            uiTrade.put("side", "BUY"); // This is the buy side that executed
+            uiTrade.put("side", "MATCH");
 
             // Include order book positions
             uiTrade.put("buyOrderId", trade.getBuyOrderId());
@@ -70,8 +77,10 @@ public class TradeEventConsumer {
             log.info("BROADCAST TRADE {} shares of {} @ {} to UI clients",
                     trade.getExecQty(), trade.getSymbol(), trade.getExecPrice());
 
+            ack.acknowledge();
         } catch (Exception e) {
             log.error("Error processing trade event", e);
+            ack.acknowledge(); // Ack to avoid infinite retry loop
         }
     }
 }

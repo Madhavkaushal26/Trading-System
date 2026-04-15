@@ -1,0 +1,191 @@
+# TRADING PLATFORM - QUICK COPY-PASTE PROMPT FOR AI AGENT
+
+You are taking over a **Java Spring Boot event-driven trading platform** project. The system is 95% complete with Kafka messaging, PostgreSQL persistence, and Angular UI. Here is the complete context:
+
+## PROJECT SETUP
+- **Location:** `c:\Users\madha\Downloads\CMT Lab\FInal\`
+- **Language:** Java 17+, Spring Boot 3.2.4
+- **Messaging:** Apache Kafka (7 topics)
+- **Database:** PostgreSQL 15
+- **Frontend:** Angular 13
+- **Build:** Maven (BUILDING SUCCESSFULLY - all 6 services compiled)
+- **Protocol:** FIX 4.4 via QuickFIX/J
+
+## MICROSERVICES (6 core + UI)
+1. **fix-gateway-service:9876** - FIX protocol handler
+2. **order-service:8081** - Order REST API + validation
+3. **matching-engine-service:8082** - In-memory order book
+4. **execution-service:8083** - Trade persistence + status tracking
+5. **pricing-service:8084** - BlackScholes options + market polling
+6. **ws-gateway-service:8085** - WebSocket/STOMP broadcaster
+7. **Angular UI:4200** - Trading dashboard
+
+## CRITICAL BUG FIXED TODAY
+**Issue:** ws-gateway-service crashing with Kafka deserialization error:
+```
+java.lang.IllegalStateException: No type information in headers and no default type provided
+```
+
+**Root Cause:** KafkaConfig classes were empty. No ConsumerFactory, no error handling.
+
+**Solution Applied:** 
+- Added ErrorHandlingDeserializer to ws-gateway-service, execution-service, order-service
+- Implemented ConsumerFactory beans with `trusted.packages=*`
+- Updated application.properties in all 3 services
+- All builds now successful (0 errors)
+
+**Files Modified:**
+- `ws-gateway-service/src/main/java/com/trading/ws/config/KafkaConfig.java`
+- `execution-service/src/main/java/com/trading/execution/config/KafkaConfig.java`
+- `order-service/src/main/java/com/trading/order/config/KafkaConfig.java`
+- All 3 `application.properties` files
+
+**Verification:** ws-gateway-service starts without Kafka errors ✅
+
+## OTHER FIXES COMPLETED (PREVIOUS SESSIONS)
+1. **ExecReportBuilder Status Logic** - Now correctly sends execType='0' (NEW), '1' (PARTIAL), '2' (FILLED)
+2. **Database Schema Cleaned** - Removed duplicate `ord_status` column (ORDER_SERVICE and DB cleaned)
+3. **Order Entity Fixed** - Removed ordStatus field, removed .ordStatus() builder calls
+4. **Pricing Service KafkaTemplate** - Added missing beans
+
+## DATABASE STATE
+### orders table (cleaned - NO MORE DUPLICATES)
+- order_id, cl_ord_id, symbol, side, price, quantity, cum_qty, leaves_qty
+- **status VARCHAR** - ONLY THIS COLUMN (was: ord_status, now removed)
+- exec_type, last_exec_id, last_exec_time, created_at
+- Indexes: idx_orders_symbol, idx_orders_status, idx_orders_created, idx_orders_cl_ord
+
+### Security Master
+13 symbols loaded: GOOG, MSFT, IBM, AAPL, AMZN, TSLA, SPY, QQQ, ORCL, CSCO, DIS, MA, BAC
+
+## BUILD STATUS
+✅ ALL 6 SERVICES COMPILING SUCCESSFULLY
+- fix-gateway-service ✅
+- order-service ✅
+- matching-engine-service ✅
+- execution-service ✅
+- pricing-service ✅
+- ws-gateway-service ✅
+
+**Build Command:** `mvn package -DskipTests -q` (0 errors)
+
+## CURRENT KAFKA CONFIGURATION
+All 3 consumer services (ws-gateway, execution-service, order-service) now have:
+
+```java
+@EnableKafka
+@Configuration
+public class KafkaConfig {
+    @Bean
+    public ConsumerFactory<String, Object> consumerFactory() {
+        Map<String, Object> props = new HashMap<>();
+        props.put("bootstrap.servers", "localhost:9092");
+        props.put("group.id", "SERVICE-GROUP");  // ws-gateway-group, execution-service-group, order-service-group
+        props.put("auto.offset.reset", "earliest");
+        props.put("enable.auto.commit", false);
+
+        JsonDeserializer<Object> jsonDeserializer = new JsonDeserializer<>();
+        jsonDeserializer.addTrustedPackages("*");
+        ErrorHandlingDeserializer<Object> errorHandlingDeserializer = 
+            new ErrorHandlingDeserializer<>(jsonDeserializer);
+
+        return new DefaultKafkaConsumerFactory<>(
+            props,
+            new ErrorHandlingDeserializer<>(new StringDeserializer()),
+            errorHandlingDeserializer);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, Object> factory = 
+            new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setCommonErrorHandler(new org.springframework.kafka.listener.DefaultErrorHandler());
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
+        factory.setConcurrency(1);
+        factory.setConsumerFactory(consumerFactory());
+        return factory;
+    }
+}
+```
+
+## KAFKA TOPICS (7 total)
+- orders.new - New order events
+- orders.cancel - Cancellation requests
+- trades.executed - Matched trades
+- executions.ack - Status broadcasts to UI
+- options.priced - Pricing updates
+- market.data - Market quotes
+- pricing.feedback - Price feedback
+
+## DOCKER INFRASTRUCTURE (RUNNING)
+- final-kafka-1 (Up)
+- postgres (Up - healthy)
+- final-zookeeper-1 (Up)
+
+## WHAT NEEDS TO BE DONE NEXT
+1. **Start all 6 services together** - verify no startup errors
+2. **Test order flow** - place order, match, execute
+3. **Verify status progression** - should show NEW → PARTIAL → FILLED
+4. **Check WebSocket broadcasting** - real-time UI updates
+5. **Validate UI display** - orders show correct side (BUY/SELL), status codes (0/1/2)
+6. **Test market data polling** - pricing service should poll every 30 seconds
+7. **End-to-end scenario** - 5 orders through full lifecycle
+
+## COMMAND REFERENCE
+```bash
+# Build all
+cd c:\Users\madha\Downloads\CMT Lab\FInal
+mvn package -DskipTests -q
+
+# Check Docker
+docker ps
+docker ps -a
+
+# Start individual services (each in separate terminal)
+cd c:\Users\madha\Downloads\CMT Lab\FInal\fix-gateway-service && java -jar target/fix-gateway-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\order-service && java -jar target/order-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\matching-engine-service && java -jar target/matching-engine-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\execution-service && java -jar target/execution-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\pricing-service && java -jar target/pricing-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\ws-gateway-service && java -jar target/ws-gateway-service-1.0.0.jar
+cd c:\Users\madha\Downloads\CMT Lab\FInal\UI\trading-ui && npm start
+
+# Kill running Java
+Get-Process java | Stop-Process -Force
+
+# Check if service jar exists
+Test-Path c:\Users\madha\Downloads\CMT Lab\FInal\execution-service\target\execution-service-1.0.0.jar
+```
+
+## KEY FILES TO UNDERSTAND
+- **Status Logic:** `execution-service/src/main/java/com/trading/execution/async/ExecReportBuilder.java`
+- **DB Persistence:** `execution-service/src/main/java/com/trading/execution/async/AsyncExecutionPersister.java`
+- **Order Creation:** `order-service/src/main/java/com/trading/order/consumer/NewOrderConsumer.java`
+- **Kafka Config:** `*/src/main/java/com/trading/*/config/KafkaConfig.java`
+- **Schema:** `init.sql`
+
+## KNOWN ISSUES (IF THEY REAPPEAR)
+- ❌ Kafka deserialization (NOW FIXED with ErrorHandlingDeserializer)
+- ❌ Order status not progressing to FILLED (NOW FIXED in ExecReportBuilder)
+- ❌ Duplicate database columns (NOW FIXED - ord_status removed)
+- ⚠️ 4/5 orders showing in blotter (should resolve with status fix)
+- ⚠️ Side showing wrong (needs investigation if persists)
+- ⚠️ Option pricing naming (likely correct - verify)
+
+## SUCCESS CRITERIA
+- ✅ All 6 services start without errors
+- ✅ Kafka consumers receive messages without SerializationException
+- ✅ Order status progresses: NEW (0) → PARTIAL (1) → FILLED (2)
+- ✅ UI displays real-time updates via WebSocket
+- ✅ All orders appear in blotter with correct details
+- ✅ Market data polling works (30-sec interval)
+- ✅ Side field shows BUY or SELL correctly
+- ✅ 100% filled orders show as FILLED, not PARTIAL
+
+## CONTEXT FROM DEVELOPER
+This is a comprehensive, feature-complete trading platform. The critical Kafka deserialization issue was just fixed. All builds passing. Next phase is full integration testing with all services running simultaneously. The platform handles FIX protocol orders, matches them, executes trades, and broadcasts updates to multiple UI clients in real-time via WebSocket.
+
+---
+**Last Updated:** Today - Kafka configuration fixed, build successful
+**Status:** Ready for integration testing
+**Priority:** Get all services running together and verify end-to-end order flow

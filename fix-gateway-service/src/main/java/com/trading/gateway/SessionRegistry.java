@@ -6,16 +6,24 @@ import quickfix.SessionID;
 
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Thread-safe registry for active FIX sessions.
  * Tracks sessions by their TargetCompID for routing outbound FIX messages.
+ * Manages outbound sequence numbers per session to prevent gaps and duplicates.
  */
 @Slf4j
 @Component
 public class SessionRegistry {
 
     private final ConcurrentHashMap<String, SessionID> sessions = new ConcurrentHashMap<>();
+
+    /**
+     * Tracks outbound sequence numbers per session.
+     * This ensures orderly message delivery even with concurrent Kafka consumers.
+     */
+    private final ConcurrentHashMap<String, AtomicInteger> outboundSeqNumbers = new ConcurrentHashMap<>();
 
     /**
      * Register a new FIX session.
@@ -25,7 +33,12 @@ public class SessionRegistry {
     public void register(SessionID sessionId) {
         String targetCompId = sessionId.getTargetCompID();
         sessions.put(targetCompId, sessionId);
-        log.debug("Registered session: targetCompId={}, sessionId={}", targetCompId, sessionId);
+
+        // Initialize sequence number counter for outbound messages (starts at 1)
+        outboundSeqNumbers.putIfAbsent(targetCompId, new AtomicInteger(1));
+
+        log.debug("Registered session: targetCompId={}, sessionId={}, outboundSeqStart=1",
+                targetCompId, sessionId);
     }
 
     /**
@@ -35,6 +48,7 @@ public class SessionRegistry {
      */
     public void deregister(String targetCompId) {
         sessions.remove(targetCompId);
+        outboundSeqNumbers.remove(targetCompId);
         log.debug("Deregistered session: targetCompId={}", targetCompId);
     }
 
@@ -55,6 +69,38 @@ public class SessionRegistry {
      */
     public Optional<SessionID> getAny() {
         return sessions.values().stream().findFirst();
+    }
+
+    /**
+     * Get the next outbound sequence number for a session (thread-safe increment).
+     * This ensures messages are sent in order even with concurrent producers.
+     *
+     * @param targetCompId the target component ID
+     * @return the next sequence number, or -1 if session not found
+     */
+    public int getNextOutboundSeqNum(String targetCompId) {
+        AtomicInteger seqNum = outboundSeqNumbers.get(targetCompId);
+        if (seqNum == null) {
+            log.warn("Session not found for seqNum tracking: targetCompId={}", targetCompId);
+            return -1;
+        }
+        return seqNum.getAndIncrement();
+    }
+
+    /**
+     * Reset outbound sequence number for a session (used on logon or sequence
+     * reset).
+     *
+     * @param targetCompId the target component ID
+     * @param newSeqNum    the new sequence number to set
+     */
+    public void resetOutboundSeqNum(String targetCompId, int newSeqNum) {
+        AtomicInteger seqNum = outboundSeqNumbers.get(targetCompId);
+        if (seqNum != null) {
+            seqNum.set(newSeqNum);
+            log.info("Reset outbound sequence number: targetCompId={}, newSeqNum={}",
+                    targetCompId, newSeqNum);
+        }
     }
 
     /**

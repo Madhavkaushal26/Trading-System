@@ -73,11 +73,14 @@ public class FixInboundHandler implements Application {
     /**
      * Called when a logon is received.
      * Register the session and ensure HeartBtInt is set.
+     * Reset outbound sequence number to 1 on new logon.
      */
     @Override
     public void onLogon(SessionID sessionId) {
         sessionRegistry.register(sessionId);
-        log.info("LOGON: {}", sessionId);
+        // Reset outbound sequence numbers on logon - both sides reset to 1
+        sessionRegistry.resetOutboundSeqNum(sessionId.getTargetCompID(), 1);
+        log.info("LOGON: {} (outbound sequence reset to 1)", sessionId);
     }
 
     /**

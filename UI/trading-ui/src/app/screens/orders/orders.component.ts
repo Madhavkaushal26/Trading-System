@@ -2,18 +2,21 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { OrderStoreService } from '../../core/services/order-store.service';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { ApiClientService } from '../../core/services/api-client.service';
+import { Subject, interval } from 'rxjs';
+import { takeUntil, switchMap } from 'rxjs/operators';
 
 interface Order {
   orderId: string;
+  clOrdId?: string;
   symbol: string;
   side: string;
   quantity: number;
   price: number;
   status: 'NEW' | 'PARTIAL' | 'FILLED' | 'CANCELLED';
   filledQty: number;
-  createdAt?: string;
+  cumQty?: number;
+  timestamp?: string;
   lastUpdated?: string;
 }
 
@@ -29,8 +32,8 @@ interface Order {
           <select class="filter-dropdown" (change)="filterByStatus($event)">
             <option value="">All Status</option>
             <option value="NEW">New</option>
-            <option value="PARTIAL">Partial</option>
-            <option value="FILLED">Filled</option>
+            <option value="PARTIAL">Partially Filled</option>
+            <option value="FILLED">Complete</option>
             <option value="CANCELLED">Cancelled</option>
           </select>
           <select class="filter-dropdown" (change)="filterBySymbol($event)">
@@ -263,17 +266,30 @@ export class OrdersComponent implements OnInit, OnDestroy {
   selectedSymbol: string = '';
 
   private destroy$ = new Subject<void>();
-  private mockOrders: Order[] = []; // In-memory store for orders
 
-  constructor(private orderStore: OrderStoreService) {}
+  constructor(
+    private orderStore: OrderStoreService,
+    private apiClient: ApiClientService
+  ) {}
 
   ngOnInit(): void {
-    // Subscribe to trades to build order status
-    this.orderStore.getRecentTrades$()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(trades => {
-        this.updateOrdersFromTrades(trades);
-      });
+    // Initial load of orders
+    this.loadOrders();
+
+    // Set up periodic refresh every 5 seconds
+    interval(5000)
+      .pipe(
+        switchMap(() => this.apiClient.getRecentOrders(200)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(
+        (orders) => {
+          this.updateOrdersFromApi(orders);
+        },
+        (error) => {
+          console.error('Error fetching orders:', error);
+        }
+      );
   }
 
   ngOnDestroy(): void {
@@ -281,58 +297,77 @@ export class OrdersComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private updateOrdersFromTrades(trades: any[]): void {
-    // Build order map from trades
-    const orderMap = new Map<string, Order>();
-
-    // Initialize with bootstrap orders (from matching engine startup)
-    // For now, we simulate; in production this would come from order service
-
-    // Update with executed trades
-    trades.forEach(trade => {
-      // Update buy-side order
-      if (trade.buyOrderId) {
-        const buyOrder = orderMap.get(trade.buyOrderId) || {
-          orderId: trade.buyOrderId,
-          symbol: trade.symbol,
-          side: 'BUY',
-          quantity: trade.quantity || 0,
-          price: trade.price || 0,
-          filledQty: 0,
-          status: 'NEW',
-          lastUpdated: new Date().toISOString()
-        };
-        buyOrder.filledQty = (buyOrder.filledQty || 0) + (trade.quantity || 0);
-        buyOrder.status = buyOrder.filledQty >= buyOrder.quantity ? 'FILLED' : 'PARTIAL';
-        buyOrder.lastUpdated = trade.timestamp || new Date().toISOString();
-        orderMap.set(trade.buyOrderId, buyOrder);
+  private loadOrders(): void {
+    this.apiClient.getRecentOrders(200).subscribe(
+      (orders) => {
+        this.updateOrdersFromApi(orders);
+      },
+      (error) => {
+        console.error('Error loading orders:', error);
       }
+    );
+  }
 
-      // Update sell-side order
-      if (trade.sellOrderId) {
-        const sellOrder = orderMap.get(trade.sellOrderId) || {
-          orderId: trade.sellOrderId,
-          symbol: trade.symbol,
-          side: 'SELL',
-          quantity: trade.quantity || 0,
-          price: trade.price || 0,
-          filledQty: 0,
-          status: 'NEW',
-          lastUpdated: new Date().toISOString()
-        };
-        sellOrder.filledQty = (sellOrder.filledQty || 0) + (trade.quantity || 0);
-        sellOrder.status = sellOrder.filledQty >= sellOrder.quantity ? 'FILLED' : 'PARTIAL';
-        sellOrder.lastUpdated = trade.timestamp || new Date().toISOString();
-        orderMap.set(trade.sellOrderId, sellOrder);
-      }
-    });
-
-    this.allOrders = Array.from(orderMap.values()).sort(
-      (a, b) => new Date(b.lastUpdated || '').getTime() - new Date(a.lastUpdated || '').getTime()
+  private updateOrdersFromApi(apiOrders: any[]): void {
+    // Map API orders to UI orders, preserving all data from backend
+    this.allOrders = apiOrders.map(order => ({
+      orderId: order.orderId || '',
+      clOrdId: order.clOrdId || '',
+      symbol: order.symbol || '',
+      side: this.normalizeSide(order.side), // Ensure side is BUY or SELL
+      quantity: order.quantity || 0,
+      price: order.price || 0,
+      status: this.mapBackendStatus(order.status, order.cumQty, order.quantity),
+      filledQty: order.cumQty || 0,
+      cumQty: order.cumQty || 0,
+      timestamp: order.timestamp,
+      lastUpdated: order.lastExecTime || order.timestamp || new Date().toISOString()
+    })).sort(
+      (a, b) => new Date(b.timestamp || '').getTime() - new Date(a.timestamp || '').getTime()
     );
 
     this.updateAvailableSymbols();
     this.applyFilters();
+  }
+
+  private normalizeSide(side: any): string {
+    if (!side) return 'UNKNOWN';
+    // Handle both string 'BUY'/'SELL' and character '1'/'2' from backend
+    if (typeof side === 'string') {
+      const upper = side.toUpperCase();
+      if (upper === 'BUY' || side === '1') return 'BUY';
+      if (upper === 'SELL' || side === '2') return 'SELL';
+      return upper;
+    }
+    if (typeof side === 'number') {
+      return side === 1 ? 'BUY' : side === 2 ? 'SELL' : 'UNKNOWN';
+    }
+    return String(side).toUpperCase();
+  }
+
+  private mapBackendStatus(backendStatus: string, cumQty: number, quantity: number): 'NEW' | 'PARTIAL' | 'FILLED' | 'CANCELLED' {
+    if (!backendStatus) {
+      // Infer from cumQty if status not provided
+      if (cumQty === 0) return 'NEW';
+      if (cumQty >= quantity) return 'FILLED';
+      return 'PARTIAL';
+    }
+
+    const status = (backendStatus || '').toUpperCase();
+    if (status.includes('CANCEL')) return 'CANCELLED';
+    if (status === 'FILLED' || status.includes('FILL') && !status.includes('PARTIAL')) return 'FILLED';
+    if (status.includes('PARTIAL')) return 'PARTIAL';
+    if (status === 'NEW') return 'NEW';
+
+    // Fallback: infer from quantities
+    if (cumQty >= quantity && quantity > 0) return 'FILLED';
+    if (cumQty > 0) return 'PARTIAL';
+    return 'NEW';
+  }
+
+  getSideClass(side: string): string {
+    const normalized = this.normalizeSide(side);
+    return normalized === 'BUY' ? 'side-buy' : 'side-sell';
   }
 
   private updateAvailableSymbols(): void {
@@ -362,10 +397,6 @@ export class OrdersComponent implements OnInit, OnDestroy {
     }
 
     this.filteredOrders = filtered;
-  }
-
-  getSideClass(side: string): string {
-    return side.toUpperCase() === 'BUY' ? 'side-buy' : 'side-sell';
   }
 
   formatPrice(price: number): string {

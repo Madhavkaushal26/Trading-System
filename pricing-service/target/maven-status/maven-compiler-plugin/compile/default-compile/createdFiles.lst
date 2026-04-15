@@ -5,3 +5,4 @@ com\trading\pricing\service\BlackScholes.class
 com\trading\pricing\config\KafkaConfig.class
 com\trading\pricing\consumer\TradePriceConsumer.class
 com\trading\pricing\config\KafkaConsumerConfig.class
+com\trading\pricing\service\MarketDataPoller.class

@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal enabledelayedexpansion
 
 echo ========================================
 echo   Trading Platform - Starting Up
@@ -68,7 +68,6 @@ start "Pricing Service [:8084]" cmd /k "echo Starting Pricing Service... && java
 timeout /t 5 /nobreak >nul
 
 REM WS Gateway — start last, Angular will connect to this
-REM Changed to port 8085 to avoid conflict with PostgreSQL on 8080
 start "WS Gateway [:8085]" cmd /k "echo Starting WS Gateway... && java -jar ws-gateway-service\target\ws-gateway-service-1.0.0.jar --server.port=8085"
 timeout /t 8 /nobreak >nul
 
@@ -76,7 +75,10 @@ REM --- Step 5: Start Angular frontend ---
 REM Use npx to run local Angular CLI (no global ng required)
 start "Angular UI [:4200]" cmd /k "cd UI/trading-ui && npx ng serve --open"
 
-REM --- Step 6: Print summary ---
+REM --- Step 6: Wait a moment for services to initialize ---
+timeout /t 5 /nobreak >nul
+
+REM --- Step 7: Print summary ---
 echo.
 echo ========================================
 echo   Trading Platform Started

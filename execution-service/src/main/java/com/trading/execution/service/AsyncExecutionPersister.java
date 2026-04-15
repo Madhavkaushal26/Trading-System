@@ -130,7 +130,7 @@ public class AsyncExecutionPersister {
     public void updateOrderStatus(String orderId, BigDecimal additionalFillQty, BigDecimal leavesQty) {
         try (Connection conn = dataSource.getConnection()) {
             String status = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? "FILLED" : "PARTIAL";
-            String sql = "UPDATE orders SET status=?, cum_qty=cum_qty+?, leaves_qty=? WHERE order_id=?";
+            String sql = "UPDATE orders SET status=?, cum_qty=cum_qty+?, leaves_qty=?, last_exec_time=NOW() WHERE order_id=?";
 
             try (PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, status);

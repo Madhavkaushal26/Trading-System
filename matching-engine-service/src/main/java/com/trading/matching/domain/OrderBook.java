@@ -78,12 +78,13 @@ public class OrderBook {
 
             BigDecimal tradeQty = incoming.getRemainingQty().min(resting.getRemainingQty());
 
+            // Update quantities BEFORE building trade event so cumQty/leavesQty are post-fill
+            incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
+            resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
+
             // Build trade event (trade executes at resting price)
             TradeEvent trade = buildTradeEvent(incoming, resting, tradeQty, bestPrice);
             trades.add(trade);
-
-            incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
-            resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
 
             if (resting.getRemainingQty().signum() == 0) {
                 ordersAtPrice.removeFirst();
@@ -133,12 +134,13 @@ public class OrderBook {
 
             BigDecimal tradeQty = incoming.getRemainingQty().min(resting.getRemainingQty());
 
+            // Update quantities BEFORE building trade event so cumQty/leavesQty are post-fill
+            incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
+            resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
+
             // Build trade event (trade executes at RESTING price, not incoming price)
             TradeEvent trade = buildTradeEvent(incoming, resting, tradeQty, bestPrice);
             trades.add(trade);
-
-            incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
-            resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
 
             if (resting.getRemainingQty().signum() == 0) {
                 ordersAtPrice.removeFirst();
@@ -183,11 +185,13 @@ public class OrderBook {
                 BookOrder buyer = bidOrders.peekFirst();
 
                 BigDecimal tradeQty = pendingSell.getRemainingQty().min(buyer.getRemainingQty());
-                TradeEvent trade = buildTradeEvent(buyer, pendingSell, tradeQty, bestBidPrice);
-                trades.add(trade);
 
+                // Update quantities BEFORE building trade event
                 buyer.setRemainingQty(buyer.getRemainingQty().subtract(tradeQty));
                 pendingSell.setRemainingQty(pendingSell.getRemainingQty().subtract(tradeQty));
+
+                TradeEvent trade = buildTradeEvent(buyer, pendingSell, tradeQty, bestBidPrice);
+                trades.add(trade);
 
                 if (buyer.getRemainingQty().signum() == 0) {
                     bidOrders.removeFirst();
@@ -214,11 +218,13 @@ public class OrderBook {
                 BookOrder seller = askOrders.peekFirst();
 
                 BigDecimal tradeQty = pendingBuy.getRemainingQty().min(seller.getRemainingQty());
-                TradeEvent trade = buildTradeEvent(pendingBuy, seller, tradeQty, bestAskPrice);
-                trades.add(trade);
 
+                // Update quantities BEFORE building trade event
                 pendingBuy.setRemainingQty(pendingBuy.getRemainingQty().subtract(tradeQty));
                 seller.setRemainingQty(seller.getRemainingQty().subtract(tradeQty));
+
+                TradeEvent trade = buildTradeEvent(pendingBuy, seller, tradeQty, bestAskPrice);
+                trades.add(trade);
 
                 if (seller.getRemainingQty().signum() == 0) {
                     askOrders.removeFirst();

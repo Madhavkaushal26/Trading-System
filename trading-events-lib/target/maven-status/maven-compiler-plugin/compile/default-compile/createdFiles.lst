@@ -2,6 +2,7 @@ com\trading\events\TradeEvent.class
 com\trading\events\CancelRequestEvent$CancelRequestEventBuilder.class
 com\trading\events\ExecutionReportEvent.class
 com\trading\events\CancelRequestEvent.class
+com\trading\events\MarketDataEvent.class
 com\trading\events\OptionPriceEvent.class
 com\trading\events\OrderRejectEvent$OrderRejectEventBuilder.class
 com\trading\events\TradeEvent$TradeEventBuilder.class

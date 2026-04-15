@@ -82,7 +82,6 @@ public class NewOrderConsumer {
                                         .avgPx(java.math.BigDecimal.ZERO)
                                         .status("NEW")
                                         .timestamp(Instant.now())
-                                        .ordStatus("NEW")
                                         .build();
 
                         // Enqueue for async persistence

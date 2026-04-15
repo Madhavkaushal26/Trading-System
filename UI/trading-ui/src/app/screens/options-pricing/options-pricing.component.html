@@ -11,7 +11,13 @@
       [class.pulse]="hasPulse(symbol)"
     >
       <div class="card-header">
-        <div class="symbol">{{ symbol }}</div>
+        <div class="symbol">{{ getOptionData(symbol)?.symbol || symbol.split('_')[0] }}</div>
+        <div class="strike-info">
+          <span class="strike-badge">Strike: {{ symbol.split('_')[1] }}</span>
+          <span class="type-badge" [class.call-badge]="symbol.includes('CALL')" [class.put-badge]="symbol.includes('PUT')">
+            {{ symbol.includes('CALL') ? 'CALL' : 'PUT' }}
+          </span>
+        </div>
         <div class="timestamp">{{ formatDateTime(getOptionData(symbol)?.eventTime || '') }}</div>
       </div>
 

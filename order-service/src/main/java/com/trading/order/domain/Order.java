@@ -70,9 +70,6 @@ public class Order {
     @Column(name = "last_exec_time")
     private Instant lastExecTime;
 
-    @Column(name = "ord_status", length = 20)
-    private String ordStatus;
-
     public BigDecimal getFilledQty() {
         return cumQty != null ? cumQty : BigDecimal.ZERO;
     }

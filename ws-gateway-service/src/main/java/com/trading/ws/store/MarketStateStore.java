@@ -3,6 +3,7 @@ package com.trading.ws.store;
 import com.trading.events.OptionPriceEvent;
 import com.trading.events.OrderEvent;
 import com.trading.events.TradeEvent;
+import com.trading.events.MarketDataEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +14,8 @@ import java.util.Map;
 
 /**
  * In-memory market state store.
- * Maintains recent trades, orders, and latest option prices for catch-up functionality.
+ * Maintains recent trades, orders, latest option prices, and market data for
+ * catch-up functionality.
  */
 @Slf4j
 @Component
@@ -25,15 +27,19 @@ public class MarketStateStore {
     private final Object tradesLock = new Object();
     private final Object ordersLock = new Object();
     private final Object optionsLock = new Object();
+    private final Object marketDataLock = new Object();
 
     // Recent trades (last 50) - FIFO queue, oldest discarded when size > 50
     private final Deque<TradeEvent> recentTrades = new ArrayDeque<>();
-    
+
     // Recent orders (last 100) - FIFO queue for real-time order updates
     private final Deque<OrderEvent> recentOrders = new ArrayDeque<>();
 
     // Latest option prices per symbol (e.g., "AAPL_150_CALL" -> OptionPriceEvent)
     private final Map<String, OptionPriceEvent> latestOptionPrices = new HashMap<>();
+
+    // Latest market data quotes per symbol (symbol -> MarketDataEvent)
+    private final Map<String, MarketDataEvent> latestMarketData = new HashMap<>();
 
     /**
      * Add or update a trade in the recent trades queue.
@@ -100,6 +106,24 @@ public class MarketStateStore {
     }
 
     /**
+     * Update or add latest market data quote for a symbol.
+     */
+    public void updateMarketData(MarketDataEvent marketData) {
+        synchronized (marketDataLock) {
+            latestMarketData.put(marketData.getSymbol(), marketData);
+        }
+    }
+
+    /**
+     * Get a copy of all latest market data quotes (for catch-up).
+     */
+    public Map<String, MarketDataEvent> getLatestMarketData() {
+        synchronized (marketDataLock) {
+            return new HashMap<>(latestMarketData);
+        }
+    }
+
+    /**
      * Clear all stored state (useful for testing or resets).
      */
     public void clear() {
@@ -112,6 +136,9 @@ public class MarketStateStore {
         synchronized (optionsLock) {
             latestOptionPrices.clear();
         }
+        synchronized (marketDataLock) {
+            latestMarketData.clear();
+        }
         log.info("MarketStateStore cleared");
     }
 
@@ -122,8 +149,11 @@ public class MarketStateStore {
         synchronized (tradesLock) {
             synchronized (ordersLock) {
                 synchronized (optionsLock) {
-                    return String.format("trades=%d, orders=%d, options=%d",
-                            recentTrades.size(), recentOrders.size(), latestOptionPrices.size());
+                    synchronized (marketDataLock) {
+                        return String.format("trades=%d, orders=%d, options=%d, marketData=%d",
+                                recentTrades.size(), recentOrders.size(),
+                                latestOptionPrices.size(), latestMarketData.size());
+                    }
                 }
             }
         }

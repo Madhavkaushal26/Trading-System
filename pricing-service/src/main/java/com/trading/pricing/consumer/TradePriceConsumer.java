@@ -7,19 +7,23 @@ import com.trading.pricing.config.PricingConfig;
 import com.trading.pricing.service.BlackScholes;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Kafka listener for incoming TradeEvents.
  * Calculates option prices using Black-Scholes model.
  * Throttles pricing updates to one per symbol per 100ms.
+ * Logs throttling statistics every 60 seconds for observability.
  */
 @Slf4j
 @Component
@@ -29,11 +33,16 @@ public class TradePriceConsumer {
     private PricingConfig pricingConfig;
 
     @Autowired
+    @Qualifier("optionPriceKafkaTemplate")
     private KafkaTemplate<String, OptionPriceEvent> kafkaTemplate;
 
     // Throttle: track last pricing time per symbol (100ms minimum between updates)
     private final ConcurrentHashMap<String, Long> lastPricedAt = new ConcurrentHashMap<>();
     private static final long THROTTLE_INTERVAL_MS = 100;
+
+    // Metrics for observability
+    private final AtomicLong throttledCount = new AtomicLong(0);
+    private final AtomicLong processedCount = new AtomicLong(0);
 
     /**
      * Consume trade events and calculate option prices.
@@ -45,6 +54,7 @@ public class TradePriceConsumer {
             long now = System.currentTimeMillis();
             Long lastPrice = lastPricedAt.getOrDefault(trade.getSymbol(), 0L);
             if (now - lastPrice < THROTTLE_INTERVAL_MS) {
+                throttledCount.incrementAndGet();
                 log.debug("Throttled pricing for {} (last priced {}ms ago)",
                         trade.getSymbol(), now - lastPrice);
                 return;
@@ -53,8 +63,8 @@ public class TradePriceConsumer {
             // Extract spot price from trade
             double spotPrice = trade.getExecPrice().doubleValue();
 
-            // Calculate strike: nearest 50-point strike
-            double strike = Math.round(spotPrice / 50.0) * 50.0;
+            // Calculate strike: nearest 10-point strike for realistic contract names
+            double strike = Math.round(spotPrice / 10.0) * 10.0;
 
             // Extract pricing parameters
             double r = pricingConfig.getRiskFreeRate();
@@ -97,12 +107,34 @@ public class TradePriceConsumer {
 
             // Record this pricing
             lastPricedAt.put(trade.getSymbol(), now);
+            processedCount.incrementAndGet();
 
             log.info("PRICED {} spot={} strike={} call={:.2f} put={:.2f}",
                     trade.getSymbol(), spotPrice, strike, callPrice, putPrice);
 
         } catch (Exception e) {
             log.error("Error processing trade event for pricing", e);
+        }
+    }
+
+    /**
+     * Log pricing throttle statistics every 60 seconds.
+     * This provides observability into how often pricing updates are being
+     * throttled.
+     */
+    @Scheduled(fixedDelay = 60000)
+    public void logThrottleStats() {
+        long throttled = throttledCount.get();
+        long processed = processedCount.get();
+        long total = throttled + processed;
+
+        if (total > 0) {
+            double percentage = (throttled * 100.0) / total;
+            log.info("Pricing throttle stats: {} events processed, {} events throttled ({:.1f}%)",
+                    processed, throttled, percentage);
+            // Reset counters
+            throttledCount.set(0);
+            processedCount.set(0);
         }
     }
 }
