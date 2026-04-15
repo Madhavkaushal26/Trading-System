@@ -37,6 +37,7 @@ public class TradeEventConsumer {
 
     /**
      * Consume trade events and process both buy and sell execution reports.
+     * Saves execution record for audit trail (both sides of the trade).
      */
     @KafkaListener(topics = KafkaTopics.TRADES_EXECUTED, groupId = "execution-service-group")
     public void processTrade(TradeEvent trade) {
@@ -60,6 +61,7 @@ public class TradeEventConsumer {
                     trade.getSellLeavesQty());
 
             // Persist execution record (audit record with both buy and sell order IDs)
+            // This is used for reporting and blotter display
             Execution execution = Execution.builder()
                     .execId(trade.getExecId())
                     .buyOrderId(trade.getBuyOrderId())
@@ -67,6 +69,7 @@ public class TradeEventConsumer {
                     .symbol(trade.getSymbol())
                     .execQty(trade.getExecQty())
                     .execPrice(trade.getExecPrice())
+                    .matchedAt(Instant.now())
                     .build();
 
             persister.enqueue(execution);

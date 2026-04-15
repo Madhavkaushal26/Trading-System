@@ -17,16 +17,14 @@ CREATE TABLE orders (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Create executions table
+-- Create executions table (audit record of both sides of a fill)
 CREATE TABLE executions (
     exec_id VARCHAR PRIMARY KEY,
-    order_id VARCHAR REFERENCES orders(order_id),
+    buy_order_id VARCHAR,
+    sell_order_id VARCHAR,
     symbol VARCHAR(20),
-    side CHAR(1),
     exec_qty NUMERIC,
     exec_price NUMERIC(15,2),
-    cum_qty NUMERIC(15,0),
-    leaves_qty NUMERIC(15,0),
     matched_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -73,6 +71,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_symbol ON orders(symbol);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_cl_ord ON orders(cl_ord_id);
-CREATE INDEX IF NOT EXISTS idx_exec_order ON executions(order_id);
+CREATE INDEX IF NOT EXISTS idx_exec_buy ON executions(buy_order_id);
+CREATE INDEX IF NOT EXISTS idx_exec_sell ON executions(sell_order_id);
 CREATE INDEX IF NOT EXISTS idx_exec_symbol ON executions(symbol);
 CREATE INDEX IF NOT EXISTS idx_exec_matched ON executions(matched_at);

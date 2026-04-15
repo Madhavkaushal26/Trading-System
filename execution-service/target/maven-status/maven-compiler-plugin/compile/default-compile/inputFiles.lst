@@ -1,4 +1,6 @@
 C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\service\ExecReportBuilder.java
+C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\repository\TradeRepository.java
+C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\domain\Trade.java
 C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\consumer\TradeEventConsumer.java
 C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\repository\ExecutionRepository.java
 C:\Users\madha\Downloads\CMT Lab\FInal\execution-service\src\main\java\com\trading\execution\ExecutionServiceApplication.java
