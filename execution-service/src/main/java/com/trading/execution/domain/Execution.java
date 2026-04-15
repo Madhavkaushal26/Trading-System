@@ -8,8 +8,7 @@ import java.time.Instant;
 
 /**
  * JPA Entity representing an execution record in the executions table.
- * Records a single side of a matched trade (the other side is tracked
- * separately).
+ * Stores the matched trade with both buy and sell order IDs.
  * This entity is primarily used for audit trail and reconciliation purposes.
  */
 @Entity
@@ -24,27 +23,24 @@ public class Execution {
     @Column(name = "exec_id")
     private String execId;
 
-    @Column(name = "order_id")
-    private String orderId;
+    @Column(name = "buy_order_id", nullable = false)
+    private String buyOrderId;
 
-    @Column(name = "symbol", length = 20)
+    @Column(name = "sell_order_id", nullable = false)
+    private String sellOrderId;
+
+    @Column(name = "symbol", length = 20, nullable = false)
     private String symbol;
 
-    @Column(name = "side", length = 1)
-    private Character side;
-
-    @Column(name = "exec_qty")
+    @Column(name = "exec_qty", nullable = false)
     private BigDecimal execQty;
 
-    @Column(name = "exec_price")
+    @Column(name = "exec_price", nullable = false)
     private BigDecimal execPrice;
 
-    @Column(name = "leaves_qty")
-    private BigDecimal leavesQty;
-
-    @Column(name = "cum_qty")
-    private BigDecimal cumQty;
-
-    @Column(name = "matched_at")
+    @Column(name = "matched_at", columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
     private Instant matchedAt;
+
+    @Column(name = "created_at", columnDefinition = "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    private Instant createdAt;
 }

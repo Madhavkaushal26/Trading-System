@@ -98,12 +98,47 @@ public class ExecReportFactory {
 
     /**
      * Build an execution report for a cancel rejection (execType='8' Rejected).
+     * This overload includes side information for proper FIX protocol responses.
+     *
+     * @param clOrdId     the client order ID
+     * @param origClOrdId the original client order ID (for cancel reference)
+     * @param reason      the rejection reason
+     * @param side        the side from the original order/request ('1'=Buy,
+     *                    '2'=Sell)
+     * @return ExecutionReportEvent with execType='8' (Rejected)
+     */
+    public static ExecutionReportEvent cancelReject(String clOrdId, String origClOrdId, String reason, char side) {
+        var event = new ExecutionReportEvent();
+        event.setEventId(UUID.randomUUID().toString());
+        event.setEventTime(Instant.now().toString());
+        event.setEventType("EXEC_REPORT");
+        event.setClOrdId(origClOrdId);
+        event.setOrderId("");
+        event.setExecId(UUID.randomUUID().toString());
+        event.setExecType('8'); // 8 = Rejected
+        event.setOrdStatus('8'); // 8 = Rejected
+        event.setCumQty(BigDecimal.ZERO);
+        event.setLeavesQty(BigDecimal.ZERO);
+        event.setLastQty(BigDecimal.ZERO);
+        event.setLastPx(BigDecimal.ZERO);
+        event.setRejectReason(reason);
+        event.setSymbol("");
+        event.setSide(side); // Bug #3 fix: Use actual side instead of '0'
+        event.setOrderQty(BigDecimal.ZERO);
+        return event;
+    }
+
+    /**
+     * Build an execution report for a cancel rejection (execType='8' Rejected).
      *
      * @param clOrdId     the client order ID
      * @param origClOrdId the original client order ID (for cancel reference)
      * @param reason      the rejection reason
      * @return ExecutionReportEvent with execType='8' (Rejected)
+     * @deprecated Use {@link #cancelReject(String, String, String, char)} instead
+     *             to provide side
      */
+    @Deprecated
     public static ExecutionReportEvent cancelReject(String clOrdId, String origClOrdId, String reason) {
         var event = new ExecutionReportEvent();
         event.setEventId(UUID.randomUUID().toString());

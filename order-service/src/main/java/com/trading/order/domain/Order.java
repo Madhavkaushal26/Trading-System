@@ -42,14 +42,14 @@ public class Order {
     @Column(name = "price", precision = 15, scale = 2)
     private BigDecimal price;
 
-    @Column(name = "quantity", precision = 15, scale = 0)
+    @Column(name = "quantity", precision = 15, scale = 2)
     private BigDecimal quantity;
 
-    @Column(name = "cum_qty", precision = 15, scale = 0)
+    @Column(name = "cum_qty", precision = 15, scale = 2)
     @Builder.Default
     private BigDecimal cumQty = BigDecimal.ZERO;
 
-    @Column(name = "leaves_qty", precision = 15, scale = 0)
+    @Column(name = "leaves_qty", precision = 15, scale = 2)
     private BigDecimal leavesQty;
 
     @Column(name = "avg_px", precision = 15, scale = 2)

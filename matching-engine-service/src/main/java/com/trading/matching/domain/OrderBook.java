@@ -286,13 +286,20 @@ public class OrderBook {
      */
     public synchronized boolean replaceOrder(String orderId, BigDecimal newPrice, BigDecimal newQty) {
         BookOrder found = null;
+        BigDecimal priceLevel = null;
 
         // Search and remove from bids
-        for (Deque<BookOrder> deque : bids.values()) {
+        for (BigDecimal price : bids.keySet()) {
+            Deque<BookOrder> deque = bids.get(price);
             for (BookOrder order : deque) {
                 if (order.getOrderId().equals(orderId)) {
                     found = order;
+                    priceLevel = price;
                     deque.remove(order);
+                    // Clean up empty deque (Bug #2 fix)
+                    if (deque.isEmpty()) {
+                        bids.remove(price);
+                    }
                     break;
                 }
             }
@@ -302,11 +309,17 @@ public class OrderBook {
 
         // Search and remove from asks
         if (found == null) {
-            for (Deque<BookOrder> deque : asks.values()) {
+            for (BigDecimal price : asks.keySet()) {
+                Deque<BookOrder> deque = asks.get(price);
                 for (BookOrder order : deque) {
                     if (order.getOrderId().equals(orderId)) {
                         found = order;
+                        priceLevel = price;
                         deque.remove(order);
+                        // Clean up empty deque (Bug #2 fix)
+                        if (deque.isEmpty()) {
+                            asks.remove(price);
+                        }
                         break;
                     }
                 }
@@ -342,11 +355,16 @@ public class OrderBook {
     /**
      * Build a TradeEvent from two matching orders.
      * Trade price is ALWAYS the resting order's price.
+     * cumQty is calculated from original - remaining quantity.
      */
     private TradeEvent buildTradeEvent(BookOrder incoming, BookOrder resting,
             BigDecimal tradeQty, BigDecimal tradePrice) {
         BookOrder buyer = (incoming.getSide() == '1') ? incoming : resting;
         BookOrder seller = (incoming.getSide() == '1') ? resting : incoming;
+
+        // Calculate cumulative quantities from original vs remaining
+        BigDecimal buyCumQty = buyer.getOriginalQty().subtract(buyer.getRemainingQty());
+        BigDecimal sellCumQty = seller.getOriginalQty().subtract(seller.getRemainingQty());
 
         var trade = TradeEvent.builder()
                 .execId(UUID.randomUUID().toString())
@@ -359,9 +377,9 @@ public class OrderBook {
                 .execQty(tradeQty)
                 .matchedAt(Instant.now().toString())
                 .buyLeavesQty(buyer.getRemainingQty())
-                .buyCumQty(buyer.getCumQty())
+                .buyCumQty(buyCumQty)
                 .sellLeavesQty(seller.getRemainingQty())
-                .sellCumQty(seller.getCumQty())
+                .sellCumQty(sellCumQty)
                 .build();
 
         // Set inherited BaseEvent fields (not part of TradeEvent builder due to Lombok

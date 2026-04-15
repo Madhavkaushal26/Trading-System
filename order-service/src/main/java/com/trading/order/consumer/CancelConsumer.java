@@ -57,24 +57,12 @@ public class CancelConsumer {
             var orderOpt = orderRepository.findByClOrdId(cancelEvent.getOrigClOrdId());
             if (orderOpt.isEmpty()) {
                 logger.warn("Original order not found: origClOrdId={}", cancelEvent.getOrigClOrdId());
-                // Send rejection - order not found
-                var execReport = new ExecutionReportEvent();
-                execReport.setEventId(UUID.randomUUID().toString());
-                execReport.setEventTime(Instant.now().toString());
-                execReport.setEventType("EXEC_REPORT");
-                execReport.setClOrdId(cancelEvent.getOrigClOrdId());
-                execReport.setOrderId("NOT_FOUND");
-                execReport.setExecId(UUID.randomUUID().toString());
-                execReport.setExecType('8'); // 8 = Rejected
-                execReport.setOrdStatus('8'); // 8 = Rejected
-                execReport.setCumQty(BigDecimal.ZERO);
-                execReport.setLeavesQty(BigDecimal.ZERO);
-                execReport.setLastQty(BigDecimal.ZERO);
-                execReport.setLastPx(BigDecimal.ZERO);
-                execReport.setRejectReason("Order not found");
-                execReport.setSymbol("");
-                execReport.setSide('0');
-                execReport.setOrderQty(BigDecimal.ZERO);
+                // Bug #3 fix: Use factory method with proper side from request
+                var execReport = ExecReportFactory.cancelReject(
+                        cancelEvent.getClOrdId(),
+                        cancelEvent.getOrigClOrdId(),
+                        "Order not found",
+                        cancelEvent.getSide());
                 kafkaTemplate.send(KafkaTopics.EXECUTIONS_ACK, execReport);
                 return;
             }
@@ -86,25 +74,12 @@ public class CancelConsumer {
             if (!validationResult.passed()) {
                 logger.warn("Cancel validation failed: orderId={}, reason={}",
                         order.getOrderId(), validationResult.reason());
-                // Send rejection
-                var execReport = new ExecutionReportEvent();
-                execReport.setEventId(UUID.randomUUID().toString());
-                execReport.setEventTime(Instant.now().toString());
-                execReport.setEventType("EXEC_REPORT");
-                execReport.setClOrdId(order.getClOrdId());
-                execReport.setOrderId(order.getOrderId());
-                execReport.setExecId(UUID.randomUUID().toString());
-                execReport.setExecType('8'); // 8 = Rejected
-                execReport.setOrdStatus('8'); // 8 = Rejected
-                execReport.setCumQty(order.getFilledQty() != null ? order.getFilledQty() : BigDecimal.ZERO);
-                execReport.setLeavesQty(order.getLeavesQty());
-                execReport.setLastQty(BigDecimal.ZERO);
-                execReport.setLastPx(BigDecimal.ZERO);
-                execReport.setRejectReason(validationResult.reason());
-                execReport.setSymbol(order.getSymbol());
-                execReport.setSide(order.getSide());
-                execReport.setOrderQty(order.getQuantity());
-                execReport.setPrice(order.getPrice());
+                // Bug #3 fix: Use factory method with proper side from order
+                var execReport = ExecReportFactory.cancelReject(
+                        order.getClOrdId(),
+                        cancelEvent.getOrigClOrdId(),
+                        validationResult.reason(),
+                        order.getSide());
                 kafkaTemplate.send(KafkaTopics.EXECUTIONS_ACK, execReport);
                 return;
             }

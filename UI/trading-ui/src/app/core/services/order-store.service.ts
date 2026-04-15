@@ -23,10 +23,15 @@ export class OrderStoreService {
   }
 
   private subscribeToMarketFeed(): void {
-    // Subscribe to trades and maintain the recent trades list
+    // Subscribe to trades and maintain the recent trades list with deduplication
     this.marketFeed.trades$.subscribe(trade => {
       const currentTrades = this.recentTradesSubject.getValue();
-      const updatedTrades = [trade, ...currentTrades].slice(0, this.MAX_TRADES);
+      
+      // Deduplicate by execId: remove any existing trade with same execId
+      const filteredTrades = currentTrades.filter(t => t.execId !== trade.execId);
+      
+      // Add new trade at the front
+      const updatedTrades = [trade, ...filteredTrades].slice(0, this.MAX_TRADES);
       this.recentTradesSubject.next(updatedTrades);
     });
 

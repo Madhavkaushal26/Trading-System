@@ -75,7 +75,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       .reverse();
 
     const labels = last50.map((t, i) => i + 1);
-    const prices = last50.map(t => t.execPrice);
+    const prices = last50.map(t => t.price);  // Use 'price' not 'execPrice'
 
     this.lineChartData = {
       labels,
@@ -107,7 +107,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       if (!volumeBySymbol[trade.symbol]) {
         volumeBySymbol[trade.symbol] = 0;
       }
-      volumeBySymbol[trade.symbol] += (trade.execQty || trade.quantity || 0);
+      volumeBySymbol[trade.symbol] += (trade.quantity || 0);  // Use 'quantity' not 'execQty'
     });
 
     const symbols = Object.keys(volumeBySymbol).sort();

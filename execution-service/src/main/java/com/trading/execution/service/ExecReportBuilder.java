@@ -44,6 +44,9 @@ public class ExecReportBuilder {
         // Side: '1' = Buy, '2' = Sell
         char sideChar = isBuy ? '1' : '2';
 
+        // Calculate original order quantity (cumQty + leavesQty)
+        BigDecimal orderQty = cumQty.add(leavesQty);
+
         // Build exec ID with side suffix to uniquely identify each side of trade
         String execId = trade.getExecId() + (isBuy ? "-B" : "-S");
 
@@ -53,6 +56,7 @@ public class ExecReportBuilder {
                 .execId(execId)
                 .symbol(trade.getSymbol())
                 .side(sideChar)
+                .orderQty(orderQty)
                 .cumQty(cumQty)
                 .leavesQty(leavesQty)
                 .lastQty(trade.getExecQty())

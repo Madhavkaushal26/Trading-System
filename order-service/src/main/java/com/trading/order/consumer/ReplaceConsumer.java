@@ -111,6 +111,10 @@ public class ReplaceConsumer {
 
             // Update order with new quantity and price
             order.setQuantity(replaceEvent.getNewQty());
+            // Bug #10 fix: When quantity changes, leavesQty = new quantity - filled
+            // quantity
+            BigDecimal filledQty = order.getFilledQty() != null ? order.getFilledQty() : BigDecimal.ZERO;
+            order.setLeavesQty(replaceEvent.getNewQty().subtract(filledQty));
             if (replaceEvent.getNewPrice() != null) {
                 order.setPrice(replaceEvent.getNewPrice());
             }

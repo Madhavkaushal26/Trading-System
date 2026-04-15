@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { OrderStoreService } from '../../core/services/order-store.service';
-import { ApiClientService } from '../../core/services/api-client.service';
 import { TradeEvent } from '../../core/models/trade-event.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -33,15 +32,12 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   constructor(
-    private orderStore: OrderStoreService,
-    private apiClient: ApiClientService
+    private orderStore: OrderStoreService
   ) {}
 
   ngOnInit(): void {
-    // Load existing orders from database on startup
-    this.loadExistingOrders();
-
-    // Subscribe to live trades from WebSocket
+    // Subscribe to live trades from WebSocket ONLY
+    // (bootstrap orders are in-memory in matching engine, not executed trades)
     this.orderStore.getRecentTrades$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(trades => {
@@ -69,54 +65,27 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
   }
 
   private updateFilteredTrades(): void {
+    // Filter 1: Only show trades with complete data (not catch-up with null timestamps)
+    const completeTrades = this.recentTrades.filter(trade => {
+      const hasTimestamp = trade.matchedAt || trade.timestamp;
+      const hasQty = trade.quantity !== null && trade.quantity !== undefined;
+      const hasPrice = trade.price !== null && trade.price !== undefined;
+      return hasTimestamp && hasQty && hasPrice;
+    });
+
+    // Filter 2: Apply symbol filter if selected
     if (this.selectedSymbol) {
-      this.filteredTrades = this.recentTrades.filter(
+      this.filteredTrades = completeTrades.filter(
         trade => trade.symbol === this.selectedSymbol
       );
     } else {
-      this.filteredTrades = this.recentTrades;
+      this.filteredTrades = completeTrades;
     }
   }
 
   private updateAvailableSymbols(): void {
     const symbols = new Set(this.recentTrades.map(t => t.symbol));
     this.availableSymbols = Array.from(symbols).sort();
-  }
-
-  /**
-   * Load existing orders from database on component initialization
-   */
-  private loadExistingOrders(): void {
-    this.apiClient.getRecentOrders(100)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (orders) => {
-          // Convert orders to trade events for display
-          const trades: TradeEvent[] = orders.map(order => ({
-            symbol: order.symbol,
-            side: order.side === '1' ? 'BUY' : 'SELL',
-            quantity: order.quantity,
-            price: order.price,
-            timestamp: order.timestamp || new Date().toISOString(),
-            clOrdId: order.clOrdId,
-            orderId: order.orderId,
-            status: order.status,
-            cumQty: order.cumQty || 0,
-            leavesQty: order.leavesQty || order.quantity,
-            avgPx: order.avgPx || 0
-          }));
-
-          // Prepend existing orders to recent trades (existing orders come first)
-          const currentTrades = this.recentTrades;
-          this.recentTrades = [...trades, ...currentTrades].slice(0, 200);
-          this.updateFilteredTrades();
-          this.updateAvailableSymbols();
-        },
-        error: (err) => {
-          console.warn('Failed to load existing orders from database:', err);
-          // Continue without existing orders - live orders will still work
-        }
-      });
   }
 
   formatDateTime(timeStr: string): string {
@@ -189,6 +158,7 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
   }
 
   getSideClass(side: string): string {
-    return side === 'BUY' ? 'side-buy' : 'side-sell';
+    if (!side) return '';
+    return side.toUpperCase() === 'BUY' ? 'side-buy' : 'side-sell';
   }
 }

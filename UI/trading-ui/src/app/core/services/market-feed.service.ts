@@ -43,6 +43,23 @@ export class MarketFeedService {
   }
 
   private subscribeToTopics(): void {
+    // Subscribe to catch-up data when client first connects
+    this.rxStomp.watch('/topic/catchup').subscribe((msg: any) => {
+      try {
+        const catchUpData = JSON.parse(msg.body);
+        if (catchUpData.trades && Array.isArray(catchUpData.trades)) {
+          // Send each catch-up trade with a marker to identify them
+          catchUpData.trades.forEach((trade: any) => {
+            trade._isCatchUp = true; // Mark for deduplication
+            this.tradesSubject.next(trade as TradeEvent);
+          });
+          console.log(`[STOMP] Received catch-up data: ${catchUpData.trades.length} trades`);
+        }
+      } catch (e) {
+        console.error('Error parsing catch-up message:', e);
+      }
+    });
+
     this.rxStomp.watch('/topic/trades').subscribe((msg: any) => {
       try {
         const trade = JSON.parse(msg.body) as TradeEvent;

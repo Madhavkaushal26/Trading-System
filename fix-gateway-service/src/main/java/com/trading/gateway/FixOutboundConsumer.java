@@ -73,7 +73,11 @@ public class FixOutboundConsumer {
             // Set symbol, side, and quantities
             report.set(new Symbol(event.getSymbol()));
             report.set(new Side(event.getSide()));
-            report.set(new OrderQty(event.getOrderQty().doubleValue()));
+
+            // Set order quantity if available
+            if (event.getOrderQty() != null) {
+                report.set(new OrderQty(event.getOrderQty().doubleValue()));
+            }
 
             // Set price if not null
             if (event.getPrice() != null) {
@@ -83,10 +87,20 @@ public class FixOutboundConsumer {
             // Set execution status fields
             report.set(new ExecType(event.getExecType()));
             report.set(new OrdStatus(event.getOrdStatus()));
-            report.set(new CumQty(event.getCumQty().doubleValue()));
-            report.set(new LeavesQty(event.getLeavesQty().doubleValue()));
-            report.set(new LastQty(event.getLastQty().doubleValue()));
-            report.set(new LastPx(event.getLastPx().doubleValue()));
+
+            // Set quantity fields if available
+            if (event.getCumQty() != null) {
+                report.set(new CumQty(event.getCumQty().doubleValue()));
+            }
+            if (event.getLeavesQty() != null) {
+                report.set(new LeavesQty(event.getLeavesQty().doubleValue()));
+            }
+            if (event.getLastQty() != null) {
+                report.set(new LastQty(event.getLastQty().doubleValue()));
+            }
+            if (event.getLastPx() != null) {
+                report.set(new LastPx(event.getLastPx().doubleValue()));
+            }
             report.set(new TransactTime(LocalDateTime.now(ZoneId.systemDefault())));
 
             // Set reject reason if present

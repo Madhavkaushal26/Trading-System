@@ -76,7 +76,7 @@ public class TradePriceConsumer {
             callEvent.setContractId(callContractId);
             callEvent.setSpotPrice(BigDecimal.valueOf(spotPrice));
             callEvent.setCallPrice(BigDecimal.valueOf(callPrice));
-            callEvent.setPutPrice(BigDecimal.valueOf(putPrice));
+            callEvent.setPutPrice(BigDecimal.valueOf(0)); // Not relevant for call display
 
             kafkaTemplate.send(KafkaTopics.OPTIONS_PRICED, callContractId, callEvent);
 
@@ -90,7 +90,7 @@ public class TradePriceConsumer {
             putEvent.setSymbol(trade.getSymbol());
             putEvent.setContractId(putContractId);
             putEvent.setSpotPrice(BigDecimal.valueOf(spotPrice));
-            putEvent.setCallPrice(BigDecimal.valueOf(callPrice));
+            putEvent.setCallPrice(BigDecimal.valueOf(0)); // Not relevant for put display
             putEvent.setPutPrice(BigDecimal.valueOf(putPrice));
 
             kafkaTemplate.send(KafkaTopics.OPTIONS_PRICED, putContractId, putEvent);

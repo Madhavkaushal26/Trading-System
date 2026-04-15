@@ -59,16 +59,14 @@ public class TradeEventConsumer {
                     trade.getExecQty(),
                     trade.getSellLeavesQty());
 
-            // Persist execution record (reference buy side)
+            // Persist execution record (audit record with both buy and sell order IDs)
             Execution execution = Execution.builder()
                     .execId(trade.getExecId())
-                    .orderId(trade.getBuyOrderId())
+                    .buyOrderId(trade.getBuyOrderId())
+                    .sellOrderId(trade.getSellOrderId())
                     .symbol(trade.getSymbol())
                     .execQty(trade.getExecQty())
                     .execPrice(trade.getExecPrice())
-                    .leavesQty(trade.getBuyLeavesQty())
-                    .cumQty(trade.getBuyCumQty())
-                    .matchedAt(Instant.parse(trade.getMatchedAt()))
                     .build();
 
             persister.enqueue(execution);
