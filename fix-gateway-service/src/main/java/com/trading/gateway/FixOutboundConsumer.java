@@ -112,12 +112,13 @@ public class FixOutboundConsumer {
                 report.set(new Text(event.getRejectReason()));
             }
 
-            // Get target session - use actual session to let QuickFIX/J manage sequence
-            // numbers
-            SessionID target = sessionRegistry.getAny()
+            // Get target session for this specific customer
+            // Route to the client that sent the original order
+            String customerId = event.getCustomerId() != null ? event.getCustomerId() : event.getClOrdId();
+            SessionID target = sessionRegistry.get(customerId)
                     .orElseThrow(() -> {
-                        log.warn("No active FIX sessions available for sending ExecutionReport");
-                        return new IllegalStateException("No active FIX sessions");
+                        log.warn("No active FIX session found for customer: {}", customerId);
+                        return new IllegalStateException("No FIX session for customer: " + customerId);
                     });
 
             // Send to target (QuickFIX/J Session.sendToTarget is synchronized internally)
@@ -165,11 +166,12 @@ public class FixOutboundConsumer {
             report.set(new Text(event.getReason()));
             report.set(new TransactTime(LocalDateTime.now(ZoneId.systemDefault())));
 
-            // Get target session
-            SessionID target = sessionRegistry.getAny()
+            // Get target session for this specific customer
+            // Route to the client that sent the original order
+            SessionID target = sessionRegistry.get(event.getCustomerId())
                     .orElseThrow(() -> {
-                        log.warn("No active FIX sessions available for sending rejection");
-                        return new IllegalStateException("No active FIX sessions");
+                        log.warn("No active FIX session found for customer: {}", event.getCustomerId());
+                        return new IllegalStateException("No FIX session for customer: " + event.getCustomerId());
                     });
 
             // Send to target

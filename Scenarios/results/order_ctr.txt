@@ -1,0 +1,435 @@
+package com.trading.order.controller;
+
+import com.trading.events.KafkaTopics;
+import com.trading.events.OrderEvent;
+import com.trading.order.cache.SecurityMasterCache;
+import com.trading.order.domain.Order;
+import com.trading.order.repository.OrderRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * REST controller for Order operations.
+ * Provides endpoints for submitting and querying orders via UI dashboard.
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/orders")
+@CrossOrigin(origins = "http://localhost:4200")
+public class OrderController {
+
+    private final OrderRepository orderRepository;
+    private final SecurityMasterCache securityMasterCache;
+
+    @Autowired
+    private KafkaTemplate<String, OrderEvent> kafkaTemplate;
+
+    public OrderController(OrderRepository orderRepository, SecurityMasterCache securityMasterCache) {
+        this.orderRepository = orderRepository;
+        this.securityMasterCache = securityMasterCache;
+    }
+
+    /**
+     * DTO for new order submission from UI.
+     */
+    public static class NewOrderRequest {
+        public String symbol;
+        public String side; // "BUY" or "SELL"
+        public BigDecimal price;
+        public BigDecimal quantity;
+        public String ordType; // "MARKET" or "LIMIT" (default: LIMIT)
+
+        public NewOrderRequest() {
+        }
+
+        public NewOrderRequest(String symbol, String side, BigDecimal price, BigDecimal quantity) {
+            this.symbol = symbol;
+            this.side = side;
+            this.price = price;
+            this.quantity = quantity;
+            this.ordType = "LIMIT";
+        }
+
+        public String getSymbol() {
+            return symbol;
+        }
+
+        public void setSymbol(String symbol) {
+            this.symbol = symbol;
+        }
+
+        public String getSide() {
+            return side;
+        }
+
+        public void setSide(String side) {
+            this.side = side;
+        }
+
+        public BigDecimal getPrice() {
+            return price;
+        }
+
+        public void setPrice(BigDecimal price) {
+            this.price = price;
+        }
+
+        public BigDecimal getQuantity() {
+            return quantity;
+        }
+
+        public void setQuantity(BigDecimal quantity) {
+            this.quantity = quantity;
+        }
+
+        public String getOrdType() {
+            return ordType != null ? ordType : "LIMIT";
+        }
+
+        public void setOrdType(String ordType) {
+            this.ordType = ordType;
+        }
+    }
+
+    /**
+     * Submit a new order from UI.
+     * Publishes to orders.new Kafka topic.
+     * 
+     * @param request new order request (symbol, side, price, quantity, ordType)
+     * @return OrderSubmissionResponse with clOrdId
+     */
+    @PostMapping("/submit")
+    public ResponseEntity<OrderSubmissionResponse> submitOrder(@RequestBody NewOrderRequest request) {
+        try {
+            // Generate client order ID
+            String clOrdId = "UI-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+            // Convert side string to FIX code: BUY=1, SELL=2
+            char sideFix = request.getSide().equalsIgnoreCase("BUY") ? '1' : '2';
+
+            // Convert ordType string to FIX code: MARKET=1, LIMIT=2
+            char ordTypeFix = request.getOrdType().equalsIgnoreCase("MARKET") ? '1' : '2';
+
+            // Build OrderEvent
+            OrderEvent orderEvent = OrderEvent.builder()
+                    .eventId(UUID.randomUUID().toString())
+                    .eventTime(Instant.now().toString())
+                    .clOrdId(clOrdId)
+                    .symbol(request.getSymbol().toUpperCase())
+                    .side(sideFix)
+                    .price(request.getPrice())
+                    .quantity(request.getQuantity())
+                    .ordType(ordTypeFix)
+                    .timeInForce('0') // DAY order
+                    .eventType("ORDER_SUBMITTED")
+                    .build();
+
+            // Publish to Kafka
+            kafkaTemplate.send(KafkaTopics.ORDERS_NEW, clOrdId, orderEvent);
+
+            log.info("Order submitted from UI: clOrdId={}, symbol={}, side={}, qty={}, price={}",
+                    clOrdId, request.getSymbol(), request.getSide(), request.getQuantity(), request.getPrice());
+
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body(new OrderSubmissionResponse(clOrdId, "Order submitted successfully"));
+
+        } catch (Exception e) {
+            log.error("Error submitting order from UI", e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new OrderSubmissionResponse(null, "Error: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * DTO for order submission response.
+     */
+    public static class OrderSubmissionResponse {
+        public String clOrdId;
+        public String message;
+
+        public OrderSubmissionResponse(String clOrdId, String message) {
+            this.clOrdId = clOrdId;
+            this.message = message;
+        }
+
+        public String getClOrdId() {
+            return clOrdId;
+        }
+
+        public void setClOrdId(String clOrdId) {
+            this.clOrdId = clOrdId;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public void setMessage(String message) {
+            this.message = message;
+        }
+    }
+
+    /**
+     * Get recent orders with optional limit.
+     * Returns orders sorted by timestamp descending (most recent first).
+     * 
+     * @param limit maximum number of orders to return (default 100, max 500)
+     * @return List of recent orders
+     */
+    @GetMapping
+    public ResponseEntity<List<Order>> getRecentOrders(
+            @RequestParam(value = "limit", defaultValue = "100") int limit) {
+        // Cap limit to prevent excessive data transfer
+        int actualLimit = Math.min(limit, 500);
+        Pageable pageable = PageRequest.of(0, actualLimit,
+                Sort.by(Sort.Direction.DESC, "timestamp"));
+
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+        log.info("Returning {} recent orders", orders.size());
+
+        // Log sample order to see all fields
+        if (!orders.isEmpty()) {
+            Order sample = orders.get(0);
+            log.info("Sample order: id={}, status={}, cumQty={}, lastExecTime={}, lastExecId={}",
+                    sample.getOrderId(), sample.getStatus(), sample.getCumQty(),
+                    sample.getLastExecTime(), sample.getLastExecId());
+        }
+
+        return ResponseEntity.ok(orders);
+    }
+
+    /**
+     * Get orders by symbol.
+     * 
+     * @param symbol ticker symbol (e.g., GOOG, AAPL)
+     * @param limit  maximum number of orders to return
+     * @return List of orders for the symbol
+     */
+    @GetMapping("/symbol/{symbol}")
+    public ResponseEntity<List<Order>> getOrdersBySymbol(
+            @PathVariable String symbol,
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        int actualLimit = Math.min(limit, 500);
+        // Note: This would need a custom query method in OrderRepository
+        // For now, we'll fetch all and filter (inefficient, but works for demo)
+        Pageable pageable = PageRequest.of(0, actualLimit * 2);
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+
+        List<Order> filtered = orders.stream()
+                .filter(o -> symbol.equalsIgnoreCase(o.getSymbol()))
+                .limit(actualLimit)
+                .toList();
+
+        log.info("Returning {} orders for symbol {}", filtered.size(), symbol);
+        return ResponseEntity.ok(filtered);
+    }
+
+    /**
+     * Get single order by order ID.
+     * 
+     * @param orderId server-generated order ID
+     * @return Order if found, 404 otherwise
+     */
+    @GetMapping("/{orderId}")
+    public ResponseEntity<Order> getOrderById(@PathVariable String orderId) {
+        Optional<Order> order = orderRepository.findByOrderId(orderId);
+        if (order.isPresent()) {
+            log.info("Retrieved order: {}", orderId);
+            return ResponseEntity.ok(order.get());
+        }
+        log.warn("Order not found: {}", orderId);
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Get order by client order ID (ClOrdID).
+     * 
+     * @param clOrdId client-provided order ID
+     * @return Order if found, 404 otherwise
+     */
+    @GetMapping("/by-cl-ord-id/{clOrdId}")
+    public ResponseEntity<Order> getOrderByClOrdId(@PathVariable String clOrdId) {
+        Optional<Order> order = orderRepository.findByClOrdId(clOrdId);
+        if (order.isPresent()) {
+            log.info("Retrieved order by ClOrdId: {}", clOrdId);
+            return ResponseEntity.ok(order.get());
+        }
+        log.warn("Order not found with ClOrdId: {}", clOrdId);
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Get orders by status.
+     * 
+     * @param status order status (NEW, FILLED, CANCELLED, etc)
+     * @param limit  maximum number of orders to return
+     * @return List of orders with given status
+     */
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<Order>> getOrdersByStatus(
+            @PathVariable String status,
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        int actualLimit = Math.min(limit, 500);
+        Pageable pageable = PageRequest.of(0, actualLimit * 2);
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+
+        List<Order> filtered = orders.stream()
+                .filter(o -> status.equalsIgnoreCase(o.getStatus()))
+                .limit(actualLimit)
+                .toList();
+
+        log.info("Returning {} orders with status {}", filtered.size(), status);
+        return ResponseEntity.ok(filtered);
+    }
+
+    /**
+     * Health check endpoint.
+     */
+    @GetMapping("/health")
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("Order Service is running");
+    }
+
+}
+
+    /**
+     * Get recent orders with optional limit.
+     * Returns orders sorted by timestamp descending (most recent first).
+     * 
+     * @param limit maximum number of orders to return (default 100, max 500)
+     * @return List of recent orders
+     */
+    @GetMapping
+    public ResponseEntity<List<Order>> getRecentOrders(
+            @RequestParam(value = "limit", defaultValue = "100") int limit) {
+        // Cap limit to prevent excessive data transfer
+        int actualLimit = Math.min(limit, 500);
+        Pageable pageable = PageRequest.of(0, actualLimit,
+                Sort.by(Sort.Direction.DESC, "timestamp"));
+
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+        log.info("Returning {} recent orders", orders.size());
+
+        // Log sample order to see all fields
+        if (!orders.isEmpty()) {
+            Order sample = orders.get(0);
+            log.info("Sample order: id={}, status={}, cumQty={}, lastExecTime={}, lastExecId={}",
+                    sample.getOrderId(), sample.getStatus(), sample.getCumQty(),
+                    sample.getLastExecTime(), sample.getLastExecId());
+        }
+
+        return ResponseEntity.ok(orders);
+    }
+
+    /**
+     * Get orders by symbol.
+     * 
+     * @param symbol ticker symbol (e.g., GOOG, AAPL)
+     * @param limit  maximum number of orders to return
+     * @return List of orders for the symbol
+     */
+    @GetMapping("/symbol/{symbol}")
+    public ResponseEntity<List<Order>> getOrdersBySymbol(
+            @PathVariable String symbol,
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        int actualLimit = Math.min(limit, 500);
+        // Note: This would need a custom query method in OrderRepository
+        // For now, we'll fetch all and filter (inefficient, but works for demo)
+        Pageable pageable = PageRequest.of(0, actualLimit * 2);
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+
+        List<Order> filtered = orders.stream()
+                .filter(o -> symbol.equalsIgnoreCase(o.getSymbol()))
+                .limit(actualLimit)
+                .toList();
+
+        log.info("Returning {} orders for symbol {}", filtered.size(), symbol);
+        return ResponseEntity.ok(filtered);
+    }
+
+    /**
+     * Get single order by order ID.
+     * 
+     * @param orderId server-generated order ID
+     * @return Order if found, 404 otherwise
+     */
+    @GetMapping("/{orderId}")
+    public ResponseEntity<Order> getOrderById(@PathVariable String orderId) {
+        Optional<Order> order = orderRepository.findByOrderId(orderId);
+        if (order.isPresent()) {
+            log.info("Retrieved order: {}", orderId);
+            return ResponseEntity.ok(order.get());
+        }
+        log.warn("Order not found: {}", orderId);
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Get order by client order ID (ClOrdID).
+     * 
+     * @param clOrdId client-provided order ID
+     * @return Order if found, 404 otherwise
+     */
+    @GetMapping("/by-cl-ord-id/{clOrdId}")
+    public ResponseEntity<Order> getOrderByClOrdId(@PathVariable String clOrdId) {
+        Optional<Order> order = orderRepository.findByClOrdId(clOrdId);
+        if (order.isPresent()) {
+            log.info("Retrieved order by ClOrdId: {}", clOrdId);
+            return ResponseEntity.ok(order.get());
+        }
+        log.warn("Order not found with ClOrdId: {}", clOrdId);
+        return ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Get orders by status.
+     * 
+     * @param status order status (NEW, FILLED, CANCELLED, etc)
+     * @param limit  maximum number of orders to return
+     * @return List of orders with given status
+     */
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<Order>> getOrdersByStatus(
+            @PathVariable String status,
+            @RequestParam(value = "limit", defaultValue = "50") int limit) {
+        int actualLimit = Math.min(limit, 500);
+        Pageable pageable = PageRequest.of(0, actualLimit * 2);
+        List<Order> orders = orderRepository.findAll(pageable).getContent();
+
+        List<Order> filtered = orders.stream()
+                .filter(o -> status.equalsIgnoreCase(o.getStatus()))
+                .limit(actualLimit)
+                .toList();
+
+        log.info("Returning {} orders with status {}", filtered.size(), status);
+        return ResponseEntity.ok(filtered);
+    }
+
+    /**
+     * Health check endpoint.
+     */
+    @GetMapping("/health")
+    public ResponseEntity<String> health() {
+        return ResponseEntity.ok("Order Service is running");
+    }
+}

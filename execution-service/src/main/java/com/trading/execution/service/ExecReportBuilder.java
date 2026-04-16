@@ -25,7 +25,7 @@ public class ExecReportBuilder {
      * @param trade Trade event with both buy and sell side data
      * @param side  "buy" or "sell" - determines which side's data to use
      * @return ExecutionReportEvent with correct cumQty, leavesQty, execType,
-     *         ordStatus
+     *         ordStatus, and customerId for routing
      */
     public ExecutionReportEvent buildForSide(TradeEvent trade, String side) {
         boolean isBuy = "buy".equalsIgnoreCase(side);
@@ -33,11 +33,13 @@ public class ExecReportBuilder {
         // Extract side-specific fields from trade event
         String orderId = isBuy ? trade.getBuyOrderId() : trade.getSellOrderId();
         String clOrdId = isBuy ? trade.getBuyClOrdId() : trade.getSellClOrdId();
+        String customerId = isBuy ? trade.getBuyCustomerId() : trade.getSellCustomerId();
         BigDecimal leavesQty = isBuy ? trade.getBuyLeavesQty() : trade.getSellLeavesQty();
         BigDecimal cumQty = isBuy ? trade.getBuyCumQty() : trade.getSellCumQty();
 
         // Determine execution and order status based on leavesQty
-        // Trade executions are always fills: '1' = PartialFill, '2' = Fill (fully filled)
+        // Trade executions are always fills: '1' = PartialFill, '2' = Fill (fully
+        // filled)
         // Note: NEW ('0') acks are sent by order-service, not from trade events
         char execType;
         char ordStatus;
@@ -74,6 +76,7 @@ public class ExecReportBuilder {
                 .lastPx(trade.getExecPrice())
                 .execType(execType)
                 .ordStatus(ordStatus)
+                .customerId(customerId)
                 .build();
 
         // Set inherited BaseEvent fields (not part of ExecutionReportEvent builder)

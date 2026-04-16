@@ -88,6 +88,9 @@ public class ExecutionReportEvent extends BaseEvent {
     /** Which FIX session to reply to (set by FIX Gateway) */
     private String sessionTarget;
 
+    /** Customer ID - which client to route this response to */
+    private String customerId;
+
     @Builder.Default
     private String eventType = "EXEC_REPORT";
 }

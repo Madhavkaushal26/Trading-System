@@ -23,6 +23,11 @@ public class OrderRejectEvent extends BaseEvent {
     /** Human-readable reject reason */
     private String reason;
 
+    /**
+     * Customer/Client ID - used by FIX gateway to route response to correct client
+     */
+    private String customerId;
+
     @Builder.Default
     private String eventType = "ORDER_REJECTED";
 }

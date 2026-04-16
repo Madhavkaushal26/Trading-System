@@ -65,6 +65,7 @@ public class NewOrderConsumer {
                                 reject.setEventType("ORDER_REJECTED");
                                 reject.setClOrdId(orderEvent.getClOrdId());
                                 reject.setReason(validationResult.reason());
+                                reject.setCustomerId(orderEvent.getCustomerId());
                                 kafkaTemplate.send(KafkaTopics.ORDERS_REJECTED, reject);
                                 return;
                         }
@@ -118,6 +119,7 @@ public class NewOrderConsumer {
                         reject.setEventType("ORDER_REJECTED");
                         reject.setClOrdId(orderEvent.getClOrdId());
                         reject.setReason("Internal error: " + e.getMessage());
+                        reject.setCustomerId(orderEvent.getCustomerId());
                         kafkaTemplate.send(KafkaTopics.ORDERS_REJECTED, reject);
                 }
         }

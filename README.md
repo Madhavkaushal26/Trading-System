@@ -1,103 +1,379 @@
-# 🏦 Event-Driven Capital Markets Trading System
+# Event-Driven Capital Markets Trading System
 
-A complete, production-ready microservices trading platform with:
+A microservices-based trading platform that processes financial orders from multiple sources (FIX protocol and REST API), matches buy/sell orders in real-time, and distributes execution results back to clients.
 
-- ✅ Java 21 + Spring Boot 3.2.4 backend (7 services)
-- ✅ Angular 17 real-time UI
-- ✅ Kafka event streaming
-- ✅ PostgreSQL persistence
-- ✅ Historical order bootstrap (matching engine loads orders on startup)
+## What It Is
 
----
+- **7 Java microservices** built with Spring Boot 3.2.4 and Java 21
+- **Event-driven architecture** using Kafka for asynchronous communication
+- **Multi-client FIX gateway** accepting multiple simultaneous trading connections
+- **Order matching engine** that executes FIFO matching and generates trades
+- **Options pricing service** using Black-Scholes model
+- **Real-time UI** built with Angular 17
+- **PostgreSQL database** for persistent storage
 
-## 📚 Documentation Quick Links
+## How It Works
 
-### 🎨 **FOR UI DEVELOPERS** (Angular/Frontend)
+### Order Entry Points
 
-Your friend should start here:
+Orders enter the system through two channels:
 
-1. **[👉 UI_Documentation_Index.md](UI_Documentation_Index.md)** ⭐ **START HERE**
-2. [FRIEND_SETUP_GUIDE.md](FRIEND_SETUP_GUIDE.md) - Complete setup in 30 mins
-3. [UI_INTEGRATION_GUIDE.md](UI_INTEGRATION_GUIDE.md) - How UI integrates with backend
-4. [UI_QUICK_REFERENCE.md](UI_QUICK_REFERENCE.md) - Copy-paste code examples
-5. [JSON_PAYLOADS_AND_ARCHITECTURE.md](JSON_PAYLOADS_AND_ARCHITECTURE.md) - Data formats & debugging
+1. **FIX Protocol (Port 9876)** - Multiple concurrent FIX clients can connect simultaneously
+2. **REST API (Port 8081)** - Direct HTTP order submission
 
-### 🔧 **FOR BACKEND DEVELOPERS** (Java/Spring)
+### Order Processing Pipeline
 
-Continue with this README below for infrastructure, building, and running services.
-
----
-
-## ⚙️ Infrastructure Setup
-
-### Architecture
-
-- **Zookeeper**: Service coordination (port 2181)
-- **Kafka**: Event streaming broker (port 9092)
-- **PostgreSQL 15**: Relational data store (port 5432)
-- **Network**: All services on `trading-net` bridge network
-
-### 1. Start the Infrastructure
-
-```bash
-docker-compose up -d
+```
+Order Input
+    ↓
+Order Validation (order-service)
+    ↓
+Kafka: orders.validated
+    ↓
+Order Matching (matching-engine-service)
+    ↓
+Kafka: trades.executed
+    ↓
+Trade Execution (execution-service)
+    ↓
+Kafka: executions.ack
+    ↓
+Response Delivery
+  ├→ FIX ExecutionReport (back to FIX clients)
+  ├→ WebSocket (to Angular UI)
+  └→ REST Response
 ```
 
-This will start:
+### Core Services
 
-- Zookeeper listening on `localhost:2181`
-- Kafka broker listening on `localhost:9092`
-- PostgreSQL database on `localhost:5432` with:
-  - Database: `trading_system`
-  - User: `postgres`
-  - Password: `root`
+| Service                     | Purpose                                            |
+| --------------------------- | -------------------------------------------------- |
+| **order-service**           | Validates incoming orders (syntax, business rules) |
+| **fix-gateway-service**     | FIX 4.4 protocol acceptor for multiple clients     |
+| **matching-engine-service** | Maintains order books and executes FIFO matching   |
+| **execution-service**       | Generates fill events and pricing calculations     |
+| **pricing-service**         | Options pricing with Black-Scholes model           |
+| **ws-gateway-service**      | Real-time WebSocket push to UI clients             |
+| **trading-events-lib**      | Shared event POJOs for Kafka messaging             |
 
-Verify all services are running:
+### Event Streaming (Kafka Topics)
 
-```bash
-docker-compose ps
-```
+- `orders.new` - Incoming orders from FIX/REST
+- `orders.validated` - Orders passing validation
+- `orders.cancel` - Cancellation requests
+- `orders.replace` - Order modification requests
+- `trades.executed` - Matched buy/sell pairs
+- `options.priced` - Options pricing results
+- `executions.ack` - Execution confirmations
+- `orders.rejected` - Rejected orders with reasons
 
-### 2. Create Kafka Topics
+## Key Capabilities
 
-Once Kafka is running, create the required topics with 3 partitions each and replication factor of 1:
+- **Multi-Client Support** - Multiple FIX clients connected simultaneously with independent session management
+- **Customer ID Routing** - Orders from each client routed to correct recipient through customerId field
+- **FIFO Matching** - Orders matched in time priority order
+- **Event Audit Trail** - Complete order/trade history via Kafka topics
+- **Real-Time Updates** - WebSocket push to UI for live order status and fills
+- **Order Management** - Support for new, cancel, and replace order types
+
+## Technology Stack
+
+- **Language & Runtime**: Java 21
+- **Framework**: Spring Boot 3.2.4
+- **Messaging**: Apache Kafka 3.6.1 with Zookeeper
+- **Protocol**: FIX 4.4 (via QuickFIX/J 2.1.0)
+- **Database**: PostgreSQL 15
+- **Frontend**: Angular 17 with WebSocket
+- **Containerization**: Docker & Docker Compose
+
+## Architecture Principles
+
+- **Event-Driven**: Services communicate asynchronously via Kafka topics
+- **Microservices**: Each function isolated in separate deployable service
+- **Stateless Processing**: Services can scale horizontally
+- **Protocol Agnostic**: Same matching logic serves both FIX and REST clients
+- **Audit Trail**: All trading events persisted for compliance
 
 ```bash
 docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.new --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.validated --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.cancel --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.replace --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic trades.executed --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic options.priced --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic executions.ack --partitions 3 --replication-factor 1
-docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.rejected --partitions 3 --replication-factor 1
 ```
-
-### 3. Verify Topics
-
-List all created topics:
-
-```bash
-docker exec kafka kafka-topics --list --bootstrap-server localhost:9092
-```
-
-You should see all 8 topics listed.
 
 ---
 
-## 🏗️ Building the Project
+## 📝 Testing
 
-This is a **multi-module Maven project** with 7 production services. All services inherit from a unified parent POM to ensure consistent versioning.
-
-### ✅ Build All 7 Modules
-
-Build all services and skip tests:
+### Unit Tests
 
 ```bash
-mvn clean install -DskipTests
+mvn test
 ```
 
-**Result**:
+### Integration Tests
+
+```bash
+cd integration-tests
+mvn clean verify
+```
+
+### Manual Testing with MINIFIX
+
+Use the provided MINIFIX test scenarios in `Scenarios/` folder:
+
+```bash
+# 2 buy orders
+MINIFIX_BUY_ORDERS.txt
+
+# 2 sell orders
+MINIFIX_SELL_ORDERS.txt
+```
+
+---
+
+## 📂 Project Structure
+
+```
+.
+├── README.md                          ← You are here
+├── pom.xml                            ← Parent Maven POM
+├── start-all.bat                      ← Start all services
+├── postgres_handle.bat                ← DB management
+│
+├── trading-events-lib/                ← Shared Kafka event POJOs
+├── order-service/                     ← Order validation & REST API
+├── fix-gateway-service/               ← FIX 4.4 protocol gateway
+├── matching-engine-service/           ← Order book & matching
+├── execution-service/                 ← Trade execution & fills
+├── pricing-service/                   ← Options pricing
+├── ws-gateway-service/                ← WebSocket for UI
+│
+├── UI/                                ← Angular 17 frontend
+├── Scenarios/                         ← MINIFIX test scripts
+├── integration-tests/                 ← Full system tests
+│
+├── docker-compose.yml                 ← Infrastructure (Kafka, Postgres, Zk)
+└── misc/                              ← Legacy documentation & scripts
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Port Already In Use
+
+```bash
+# Find process using port 9876 (FIX)
+netstat -ano | findstr 9876
+
+# Kill it
+taskkill /PID <PID> /F
+```
+
+### Kafka Connection Issues
+
+```bash
+# Check Kafka broker
+docker exec kafka kafka-broker-api-versions --bootstrap-server localhost:9092
+```
+
+### Database Connection Failed
+
+```bash
+# Check PostgreSQL
+docker exec postgres psql -U postgres -d trading_system -c "SELECT 1;"
+```
+
+### Service Won't Start
+
+Check logs:
+
+```bash
+# View last 100 lines
+docker logs -f <service-name> --tail 100
+```
+
+---
+
+## 📚 Additional Resources
+
+For detailed information:
+
+- See `misc/` folder for legacy documentation
+- Check service READMEs in individual microservice folders
+- Review `docker-compose.yml` for infrastructure config
+
+---
+
+## 🎯 Key Features
+
+✅ **Multi-Client FIX Support** - Multiple SenderCompIDs on port 9876
+✅ **Real-Time WebSocket** - Live order & trade updates
+✅ **Order Validation** - Syntax & business rule checks
+✅ **Automated Matching** - FIFO order matching with trade generation
+✅ **Options Pricing** - Black-Scholes model integration
+✅ **Execution Reports** - FIX ExecutionReport messages (8 types)
+✅ **Event Sourcing** - Complete audit trail via Kafka
+✅ **Containerized** - Docker infrastructure with compose
+
+---
+
+## 📝 License
+
+Internal Trading System - CMT Labxecuted` - Matched trades
+
+- `options.priced` - Pricing calculations
+- `executions.ack` - Execution confirmations
+- `orders.rejected` - Rejected orders
+
+---
+
+## 🛠️ Configuration
+
+### Database Setup
+
+PostgreSQL 15 is started via docker-compose with:
+
+- Database: `trading_system`
+- User: `postgres`
+- Password: `root`
+- Port: `5432`
+
+Manage with:
+
+```bash
+./postgres_handle.bat
+```
+
+### Kafka Setup
+
+Topics are auto-created on service startup via Spring Kafka configuration.
+
+To manually create topics:
+
+```bash
+docker exec kafka kafka-topics --create --bootstrap-server localhost:9092 --topic orders.new --partitions 3 --replication-factor 1
+```
+
+---
+
+## 📝 Testing
+
+### Unit Tests
+
+```bash
+mvn test
+```
+
+### Integration Tests
+
+```bash
+cd integration-tests
+mvn clean verify
+```
+
+### Manual Testing with MINIFIX
+
+Use the provided MINIFIX test scenarios in `Scenarios/` folder:
+
+```bash
+# 2 buy orders
+MINIFIX_BUY_ORDERS.txt
+
+# 2 sell orders
+MINIFIX_SELL_ORDERS.txt
+```
+
+---
+
+## 📂 Project Structure
+
+```
+.
+├── README.md                          ← You are here
+├── pom.xml                            ← Parent Maven POM
+├── start-all.bat                      ← Start all services
+├── postgres_handle.bat                ← DB management
+│
+├── trading-events-lib/                ← Shared Kafka event POJOs
+├── order-service/                     ← Order validation & REST API
+├── fix-gateway-service/               ← FIX 4.4 protocol gateway
+├── matching-engine-service/           ← Order book & matching
+├── execution-service/                 ← Trade execution & fills
+├── pricing-service/                   ← Options pricing
+├── ws-gateway-service/                ← WebSocket for UI
+│
+├── UI/                                ← Angular 17 frontend
+├── Scenarios/                         ← MINIFIX test scripts
+├── integration-tests/                 ← Full system tests
+│
+├── docker-compose.yml                 ← Infrastructure (Kafka, Postgres, Zk)
+└── misc/                              ← Legacy documentation & scripts
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Port Already In Use
+
+```bash
+# Find process using port 9876 (FIX)
+netstat -ano | findstr 9876
+
+# Kill it
+taskkill /PID <PID> /F
+```
+
+### Kafka Connection Issues
+
+```bash
+# Check Kafka broker
+docker exec kafka kafka-broker-api-versions --bootstrap-server localhost:9092
+```
+
+### Database Connection Failed
+
+```bash
+# Check PostgreSQL
+docker exec postgres psql -U postgres -d trading_system -c "SELECT 1;"
+```
+
+### Service Won't Start
+
+Check logs:
+
+```bash
+# View last 100 lines
+docker logs -f <service-name> --tail 100
+```
+
+---
+
+## 📚 Additional Resources
+
+For detailed information:
+
+- See `misc/` folder for legacy documentation
+- Check service READMEs in individual microservice folders
+- Review `docker-compose.yml` for infrastructure config
+
+---
+
+## 🎯 Key Features
+
+✅ **Multi-Client FIX Support** - Multiple SenderCompIDs on port 9876
+✅ **Real-Time WebSocket** - Live order & trade updates
+✅ **Order Validation** - Syntax & business rule checks
+✅ **Automated Matching** - FIFO order matching with trade generation
+✅ **Options Pricing** - Black-Scholes model integration
+✅ **Execution Reports** - FIX ExecutionReport messages (8 types)
+✅ **Event Sourcing** - Complete audit trail via Kafka
+✅ **Containerized** - Docker infrastructure with compose
+
+---
+
+## 📝 License
+
+Internal Trading System - CMT Lab
 
 - All 7 modules compile and package successfully
 - Each service produces a 1.0.0 JAR

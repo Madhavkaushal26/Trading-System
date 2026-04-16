@@ -55,6 +55,12 @@ public class TradeEvent extends BaseEvent {
     /** Sell order cumulative filled quantity */
     private BigDecimal sellCumQty;
 
+    /** Customer ID for buy side (to route execution report back to buyer) */
+    private String buyCustomerId;
+
+    /** Customer ID for sell side (to route execution report back to seller) */
+    private String sellCustomerId;
+
     /**
      * When the trade was matched (as String, e.g. "2026-04-14T08:02:28.123456Z")
      */

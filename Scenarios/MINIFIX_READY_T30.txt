@@ -9,7 +9,7 @@
 Reset
 SenderCompId:MINIFIX_CLIENT
 TargetCompId:EXEC_SERVER
-Connect:localhost:9876
+Connect:localhost:8081
 
 Wait:35=A
 

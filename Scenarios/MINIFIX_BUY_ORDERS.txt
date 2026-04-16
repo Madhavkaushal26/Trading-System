@@ -1,0 +1,19 @@
+# Buy Orders Script - 2 Buy Orders
+# Copy & Paste into MINIFIX
+
+Reset
+SenderCompId:MINIFIX_CLIENT
+TargetCompId:EXEC_SERVER
+Connect:localhost:8081
+
+Wait:35=A
+
+Message:BUY_ORDERS START $TIMESTAMP
+
+# Send 2 buy orders
+Send:NewOrderSingle:11=$UNIQUE|55=AAPL|54=1|40=2|38=100|44=150.00|59=0
+Send:NewOrderSingle:11=$UNIQUE|55=AAPL|54=1|40=2|38=100|44=150.00|59=0
+
+Message:BUY_ORDERS END $TIMESTAMP
+
+
