@@ -19,11 +19,24 @@ export interface Order {
   avgPx?: number;
 }
 
+export interface Trade {
+  execId: string;
+  buyOrderId: string;
+  sellOrderId: string;
+  symbol: string;
+  execQty: number;
+  execPrice: number;
+  buyLeavesQty?: number;
+  sellLeavesQty?: number;
+  matchedAt: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class ApiClientService {
   private apiUrl = 'http://localhost:8081';
+  private executionServiceUrl = 'http://localhost:8083'; // Execution service for trades
 
   constructor(private http: HttpClient) {}
 
@@ -34,6 +47,15 @@ export class ApiClientService {
    */
   getRecentOrders(limit: number = 100): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.apiUrl}/api/orders?limit=${limit}`);
+  }
+
+  /**
+   * Fetch all orders received today from Order Service
+   * Used for historical analysis and option pricing
+   * @returns Observable of all today's orders
+   */
+  getTodaysOrders(): Observable<Order[]> {
+    return this.http.get<Order[]>(`${this.apiUrl}/api/orders/today`);
   }
 
   /**
@@ -61,5 +83,31 @@ export class ApiClientService {
    */
   getOrdersByStatus(status: string): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.apiUrl}/api/orders/status/${status}`);
+  }
+
+  /**
+   * Fetch all trades for today from Execution Service
+   * @returns Observable of today's trades
+   */
+  getTradesToday(): Observable<Trade[]> {
+    return this.http.get<Trade[]>(`${this.executionServiceUrl}/api/trades/today`);
+  }
+
+  /**
+   * Fetch recent trades from Execution Service
+   * @param limit maximum number of trades to return
+   * @returns Observable of recent trades
+   */
+  getRecentTrades(limit: number = 100): Observable<Trade[]> {
+    return this.http.get<Trade[]>(`${this.executionServiceUrl}/api/trades/recent?limit=${limit}`);
+  }
+
+  /**
+   * Fetch trades by symbol from Execution Service
+   * @param symbol trading symbol
+   * @returns Observable of trades for the symbol
+   */
+  getTradesBySymbol(symbol: string): Observable<Trade[]> {
+    return this.http.get<Trade[]>(`${this.executionServiceUrl}/api/trades/symbol/${symbol}`);
   }
 }

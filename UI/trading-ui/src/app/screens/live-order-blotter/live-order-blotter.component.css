@@ -21,32 +21,32 @@
 }
 
 /* ─── COLUMN GRID ────────────────────────────────────── */
-/* 8 columns: DATETIME SYMBOL SIDE EXEC_QTY PRICE B.LEAVES S.LEAVES TRADE_ID */
+/* 6 columns: DATETIME SYMBOL SIDE EXEC_QTY PRICE TRADE_ID */
 .blotter-thead,
 .blotter-row {
   display: grid;
   grid-template-columns:
-    /* DATETIME  */  104px
-    /* SYMBOL    */  76px
-    /* SIDE      */  54px
-    /* EXEC QTY  */  64px
-    /* PRICE     */  84px
-    /* B.LEAVES  */  72px
-    /* S.LEAVES  */  72px
-    /* TRADE ID  */  1fr;
+    /* DATETIME  */
+    minmax(130px, 1.1fr)
+    /* SYMBOL    */ minmax(90px, 0.9fr)
+    /* SIDE      */ minmax(90px, 0.9fr)
+    /* EXEC QTY  */ minmax(90px, 0.9fr)
+    /* PRICE     */ minmax(90px, 0.9fr)
+    /* TRADE ID  */ minmax(350px, 2.5fr);
   align-items: center;
+  width: 100%;
 }
 
 /* ─── COLUMN HEADER ──────────────────────────────────── */
 .blotter-thead {
-  padding: 8px 14px;
+  padding: 12px 14px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.9px;
-  color: var(--text-tertiary);
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -54,30 +54,43 @@
 .blotter-viewport {
   flex: 1;
   min-height: 0;
+  height: 0;
 }
 
-/* ─── DATA ROWS — condensed (28px height) ────────────── */
+/* ─── DATA ROWS — more spacious (40px height) ────────────── */
 .blotter-row {
-  padding: 0 14px;
-  height: 28px;
-  border-bottom: 1px solid rgba(255,255,255,0.028);
+  padding: 0 8px;
+  height: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.028);
   transition: background 0.08s ease;
   position: relative;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* Left-edge side accent bar */
 .blotter-row::before {
-  content: '';
+  content: "";
   position: absolute;
-  left: 0; top: 0; bottom: 0;
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 2px;
   opacity: 0;
   transition: opacity 0.12s;
 }
 
-.blotter-row:hover           { background: var(--surface-hover); }
-.row--buy::before            { background: var(--emerald); opacity: 1; }
-.row--sell::before           { background: var(--crimson);  opacity: 1; }
+.blotter-row:hover {
+  background: var(--surface-hover);
+}
+.row--buy::before {
+  background: var(--emerald);
+  opacity: 1;
+}
+.row--sell::before {
+  background: var(--crimson);
+  opacity: 1;
+}
 
 /* Cyber-emerald flash on new trade entry */
 .row--new {
@@ -85,21 +98,60 @@
 }
 
 @keyframes row-flash {
-  0%   { background: rgba(16,185,129,0.10); }
-  100% { background: transparent; }
+  0% {
+    background: rgba(16, 185, 129, 0.1);
+  }
+  100% {
+    background: transparent;
+  }
 }
 
 /* ─── CELL CLASSES ───────────────────────────────────── */
-.bt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bt {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
-.bt-time    { font-size: 10.5px; letter-spacing: 0; }
-.bt-symbol  { font-size: 11px; }
-.bt-side    { }
-.bt-qty     { font-size: 11px; font-variant-numeric: tabular-nums; }
-.bt-price   { font-size: 11px; font-variant-numeric: tabular-nums; }
-.bt-bleaves { font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.bt-sleaves { font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.bt-id      { font-size: 9.5px; padding-left: 6px; }
+.bt-time {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--text-primary);
+  opacity: 0.85;
+  padding: 0 6px;
+}
+.bt-symbol {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--emerald);
+  padding: 0 6px;
+}
+.bt-side {
+}
+.bt-qty {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  padding: 0 6px;
+  text-align: right;
+}
+.bt-price {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  padding: 0 6px;
+  text-align: center;
+}
+.bt-id {
+  font-size: 12px;
+  padding: 0 12px 0 8px;
+  color: var(--text-primary);
+  opacity: 0.9;
+  /* Keep on single line, show full ID without truncation */
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
 
 /* ─── SIDE PILLS ─────────────────────────────────────── */
 .side-pill {
@@ -107,30 +159,78 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.6px;
-  padding: 1px 6px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
-  min-width: 36px;
+  min-width: 48px;
 }
 
-.side-buy   { color: var(--emerald);  background: var(--emerald-dim); }
-.side-sell  { color: var(--crimson);  background: var(--crimson-dim); }
-.side-match { color: var(--sky);      background: var(--sky-dim); }
+.side-buy {
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.side-sell {
+  color: var(--crimson);
+  background: var(--crimson-dim);
+}
+.side-match {
+  color: var(--sky);
+  background: var(--sky-dim);
+}
 
 /* ─── COLOR HELPERS ──────────────────────────────────── */
-.font-mono       { font-family: var(--font-mono); }
-.fw-600          { font-weight: 600; }
-.fw-700          { font-weight: 700; }
-.text-right      { text-align: right; }
-.c-emerald       { color: var(--emerald); }
-.c-crimson       { color: var(--crimson); }
-.c-secondary     { color: var(--text-secondary); }
+.font-mono {
+  font-family: var(--font-mono);
+}
+.fw-600 {
+  font-weight: 600;
+}
+.fw-700 {
+  font-weight: 700;
+}
+.text-right {
+  text-align: center;
+}
+.c-emerald {
+  color: var(--emerald);
+}
+.c-crimson {
+  color: var(--crimson);
+}
+.c-secondary {
+  color: var(--text-primary);
+  opacity: 0.95;
+}
 
 /* Leaves columns — faint tint, not full accent */
-.c-emerald-dim   { color: rgba(16,185,129,0.6); }
-.c-crimson-dim   { color: rgba(239,68,68,0.6); }
+.c-emerald-dim {
+  color: rgba(16, 185, 129, 0.6);
+}
+.c-crimson-dim {
+  color: rgba(239, 68, 68, 0.6);
+}
 
 /* Trade ID — 50% opacity as specified */
-.c-id            { color: var(--text-tertiary); opacity: 0.55; }
+.c-id {
+  color: var(--text-tertiary);
+  opacity: 0.55;
+}
+
+/* Empty state message */
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-family: var(--font-mono);
+  background: var(--surface-1);
+}
+
+.empty-state p {
+  margin: 0;
+  opacity: 0.7;
+}

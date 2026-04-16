@@ -9,34 +9,26 @@
       <!-- Live status badge -->
       <div class="hero-badge">
         <span class="badge-pulse-dot" [class.badge-pulse-dot--error]="(connectionStatus$ | async) === 'DISCONNECTED'"></span>
-        <span class="font-mono text-10">{{ connectionStatus$ | async }} · Trading System V2</span>
+        <span class="font-mono text-10">{{ connectionStatus$ | async }} · Trading System</span>
       </div>
 
       <!-- System name -->
       <h1 class="hero-title">
-        TRADING<span class="hero-title-accent">_SYSTEM</span>
-        <br>
-        <span class="hero-title-v2">_V2</span>
+        TRADING<span class="hero-title-accent"> SYSTEM</span>
       </h1>
 
       <!-- Architecture description -->
       <p class="hero-description">
-        High-performance order matching engine over a
-        <span class="hl">PostgreSQL</span> &amp; <span class="hl">Docker</span> microservices backbone.
-        Real-time event pipeline via
-        <span class="hl">WebSocket&nbsp;·&nbsp;STOMP</span>.
-        Reactive frontend built with <span class="hl">Angular&nbsp;17&nbsp;+&nbsp;RxJS</span>.
+        Real-time order management engine with live execution tracking. Execute multi-leg strategies, monitor fills in milliseconds, analyze options pricing, and manage your trading operations from a unified command center.
       </p>
 
       <!-- Tech stack chips -->
       <div class="tech-chips">
-        <span class="chip">PostgreSQL</span>
-        <span class="chip">Docker / Compose</span>
-        <span class="chip">WebSocket · STOMP</span>
-        <span class="chip">Angular 17</span>
-        <span class="chip">RxJS Observables</span>
-        <span class="chip">Spring Boot</span>
-        <span class="chip">Apache ECharts</span>
+        <span class="chip">Live Order Execution</span>
+        <span class="chip">Real-time Price Tracking</span>
+        <span class="chip">Options Pricing Engine</span>
+        <span class="chip">Trade Analytics</span>
+        <span class="chip">Multi-Leg Strategies</span>
       </div>
 
     </div>
@@ -173,14 +165,16 @@
 
         <div class="options-preview" *ngIf="previewOptions.length > 0; else noOptions">
           <div class="opt-row-head">
-            <span>CONTRACT</span>
+            <span>SYMBOL · STRIKE</span>
             <span class="text-right c-emerald">CALL</span>
             <span class="text-right c-crimson">PUT</span>
+            <span class="text-right c-secondary">SPOT</span>
           </div>
           <div class="opt-row" *ngFor="let o of previewOptions">
             <span class="font-mono text-11 fw-600">{{ getSymbolLabel(o) }}</span>
             <span class="font-mono text-11 text-right c-emerald">{{ formatPrice(o.callPrice) }}</span>
             <span class="font-mono text-11 text-right c-crimson">{{ formatPrice(o.putPrice) }}</span>
+            <span class="font-mono text-10 text-right c-secondary">{{ formatPrice(o.spotPrice) }}</span>
           </div>
         </div>
         <ng-template #noOptions>

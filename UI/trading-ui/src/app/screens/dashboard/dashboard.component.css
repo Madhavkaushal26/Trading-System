@@ -21,10 +21,17 @@
 }
 
 .hero::before {
-  content: '';
+  content: "";
   position: absolute;
-  left: 0; top: 0; right: 0; bottom: 0;
-  background: radial-gradient(ellipse 70% 60% at 60% 50%, rgba(16,185,129,0.05) 0%, transparent 70%);
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(
+    ellipse 70% 60% at 60% 50%,
+    rgba(16, 185, 129, 0.05) 0%,
+    transparent 70%
+  );
   pointer-events: none;
 }
 
@@ -42,7 +49,7 @@
   gap: 8px;
   padding: 6px 14px;
   background: var(--emerald-dim);
-  border: 1px solid rgba(16,185,129,0.25);
+  border: 1px solid rgba(16, 185, 129, 0.25);
   border-radius: var(--radius-sm);
   width: fit-content;
   animation: obsidian-slide-up 0.6s var(--ease-expo) both;
@@ -64,8 +71,13 @@
 }
 
 @keyframes badge-pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* Main title */
@@ -122,7 +134,9 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   background: var(--surface-2);
-  transition: border-color 0.15s, color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 
 .chip:hover {
@@ -150,8 +164,13 @@
 }
 
 @keyframes scroll-bounce {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50%       { transform: translateX(-50%) translateY(6px); }
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(6px);
+  }
 }
 
 /* ─── BENTO SECTION ─────────────────────────────────── */
@@ -184,7 +203,7 @@
 
 /* ─── BENTO CARDS ─────────────────────────────────── */
 .bento-card {
-  background: rgba(255,255,255,0.04);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px;
@@ -193,23 +212,37 @@
   gap: 16px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
   overflow: hidden;
 }
 
 .bento-card:hover {
   border-color: var(--border-medium);
-  box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
 }
 
 /* Positioning */
-.bento-blotter  { grid-column: 1 / 3; }
-.bento-orders   { grid-column: 3 / 4; }
-.bento-options  { grid-column: 1 / 2; }
-.bento-analytics{ grid-column: 2 / 4; }
+.bento-blotter {
+  grid-column: 1 / 3;
+}
+.bento-orders {
+  grid-column: 3 / 4;
+}
+.bento-options {
+  grid-column: 1 / 2;
+}
+.bento-analytics {
+  grid-column: 2 / 4;
+}
 
 /* Scroll reveal handled by ObsidianRevealDirective — no CSS animation overrides needed */
-.bento-blotter, .bento-orders, .bento-options, .bento-analytics { }
+.bento-blotter,
+.bento-orders,
+.bento-options,
+.bento-analytics {
+}
 
 /* Card header */
 .card-header {
@@ -255,7 +288,9 @@
   transition: color 0.14s;
 }
 
-.card-link:hover { color: var(--emerald); }
+.card-link:hover {
+  color: var(--emerald);
+}
 
 .card-empty {
   font-family: var(--font-mono);
@@ -284,7 +319,11 @@
   color: var(--text-tertiary);
 }
 
-.blotter-rows { display: flex; flex-direction: column; gap: 1px; }
+.blotter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
 
 .blotter-row {
   display: grid;
@@ -295,7 +334,9 @@
   transition: background 0.12s;
 }
 
-.blotter-row:hover { background: var(--surface-hover); }
+.blotter-row:hover {
+  background: var(--surface-hover);
+}
 
 /* ─── ORDER STATS ──────────────────────────────────────── */
 .order-stats {
@@ -331,7 +372,9 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.fill-ratio-label { white-space: nowrap; }
+.fill-ratio-label {
+  white-space: nowrap;
+}
 
 .fill-ratio-track {
   flex: 1;
@@ -350,7 +393,11 @@
 }
 
 /* ─── OPTIONS PREVIEW ───────────────────────────────────── */
-.options-preview { display: flex; flex-direction: column; gap: 2px; }
+.options-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 .opt-row-head {
   display: grid;
@@ -373,7 +420,9 @@
   transition: background 0.12s;
 }
 
-.opt-row:hover { background: var(--surface-hover); }
+.opt-row:hover {
+  background: var(--surface-hover);
+}
 
 /* ─── ANALYTICS SPARKLINE ────────────────────────────────── */
 .sparkline-chart {
@@ -388,16 +437,41 @@
 }
 
 /* ─── TYPOGRAPHY HELPERS ──────────────────────────────────── */
-.font-mono  { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.text-10    { font-size: 10px; }
-.text-11    { font-size: 11px; }
-.text-12    { font-size: 12px; }
-.fw-600     { font-weight: 600; }
-.fw-700     { font-weight: 700; }
-.text-right { text-align: right; }
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.text-10 {
+  font-size: 10px;
+}
+.text-11 {
+  font-size: 11px;
+}
+.text-12 {
+  font-size: 12px;
+}
+.fw-600 {
+  font-weight: 600;
+}
+.fw-700 {
+  font-weight: 700;
+}
+.text-right {
+  text-align: right;
+}
 
-.c-emerald  { color: var(--emerald); }
-.c-crimson  { color: var(--crimson); }
-.c-amber    { color: var(--amber); }
-.c-sky      { color: var(--sky); }
-.c-secondary{ color: var(--text-secondary); }
+.c-emerald {
+  color: var(--emerald);
+}
+.c-crimson {
+  color: var(--crimson);
+}
+.c-amber {
+  color: var(--amber);
+}
+.c-sky {
+  color: var(--sky);
+}
+.c-secondary {
+  color: var(--text-secondary);
+}

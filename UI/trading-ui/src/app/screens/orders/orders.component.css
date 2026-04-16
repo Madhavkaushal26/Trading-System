@@ -2,9 +2,38 @@
    ORDERS — Obsidian Terminal · 8-column condensed grid
    ══════════════════════════════════════════════════════ */
 
-.orders-page {
-  height: 100vh;
+/* Host element must fill the main-wrapper so flex children can stretch */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
   overflow: hidden;
+}
+
+.orders-page {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Override .page padding/gap to use full space for the table */
+  padding: 12px;
+  gap: 12px;
+}
+
+/* Ensure page-header doesn't shrink */
+.page-header {
+  flex-shrink: 0;
+}
+
+/* Ensure controls don't shrink */
+.controls {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
 }
 
 /* ─── TABLE WRAPPER ──────────────────────────────────── */
@@ -17,60 +46,106 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   min-height: 0;
+  gap: 0;
 }
 
 /* ─── COLUMN GRID ────────────────────────────────────── */
 /*
-  ORDER ID | SYMBOL | SIDE | QTY | FILLED / TOTAL | PRICE | STATUS | LAST UPDATED
-  140px      80px    54px   52px    200px            80px   100px    1fr
+  Spread 8 columns across the full available width.
+  Using fr units so columns proportionally fill the row.
 */
-.orders-thead,
 .order-row {
   display: grid;
-  grid-template-columns: 140px 80px 54px 52px 200px 80px 100px 1fr;
+  grid-template-columns:
+    1.4fr /* ORDER ID     */
+    1fr /* SYMBOL       */
+    0.6fr /* SIDE         */
+    0.6fr /* QTY          */
+    2fr /* FILLED/TOTAL */
+    1fr /* PRICE        */
+    0.9fr /* STATUS       */
+    1.5fr; /* LAST UPDATED */
   align-items: center;
+  width: 100%;
 }
 
 /* ─── COLUMN HEADER ──────────────────────────────────── */
 .orders-thead {
-  padding: 9px 16px;
+  padding: 10px 20px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.8px;
   color: var(--text-tertiary);
   flex-shrink: 0;
+  height: 38px;
+  display: grid;
+  grid-template-columns:
+    1.4fr /* ORDER ID     */
+    1fr /* SYMBOL       */
+    0.6fr /* SIDE         */
+    0.6fr /* QTY          */
+    2fr /* FILLED/TOTAL */
+    1fr /* PRICE        */
+    0.9fr /* STATUS       */
+    1.5fr; /* LAST UPDATED */
+  align-items: center;
+  width: 100%;
 }
 
-.oc { align-self: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px; }
+.oc {
+  align-self: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 10px;
+}
 
-/* ─── VIRTUAL SCROLL ─────────────────────────────────── */
+/* ─── VIRTUAL SCROLL — FILLS REMAINING SPACE ────────── */
+/*
+  The cdk-virtual-scroll-viewport IS the scroll container.
+  It needs:
+  - flex: 1 to fill all available space after header & thead
+  - min-height: 0 to work with flexbox (required for proper sizing!)
+  - overflow-y: auto to enable vertical scrolling
+  - overflow-x: hidden to hide horizontal scrollbar
+*/
 .orders-viewport {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
 }
 
-/* ─── ROWS — condensed 34px ──────────────────────────── */
+/* ─── ROWS — 38px for more breathing room ────────────── */
 .order-row {
-  padding: 0 16px;
-  height: 34px;
-  border-bottom: 1px solid rgba(255,255,255,0.028);
+  padding: 0 20px;
+  height: 38px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.028);
   transition: background 0.08s ease;
   position: relative;
+  font-size: 13px;
 }
 
-.order-row:hover   { background: var(--surface-hover); }
-.row-filled        { opacity: 0.7; }
-.row-cancelled     { opacity: 0.45; }
+.order-row:hover {
+  background: var(--surface-hover);
+}
+.row-filled {
+  opacity: 0.7;
+}
+.row-cancelled {
+  opacity: 0.45;
+}
 
 /* ─── FILL BAR ────────────────────────────────────────── */
 .fill-bar {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding-right: 8px;
+  gap: 8px;
+  padding-right: 10px;
 }
 
 .fill-bar-track {
@@ -79,15 +154,17 @@
   background: var(--surface-3);
   border-radius: 2px;
   overflow: hidden;
-  min-width: 40px;
-  max-width: 90px;
+  min-width: 50px;
+  max-width: 120px;
 }
 
 .fill-bar-inner {
   height: 100%;
-  background: rgba(255,255,255,0.22);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 2px;
-  transition: width 0.5s ease, background 0.3s ease;
+  transition:
+    width 0.5s ease,
+    background 0.3s ease;
 }
 
 .fill-bar-inner.full {
@@ -95,25 +172,40 @@
   box-shadow: 0 0 5px var(--emerald-glow);
 }
 
-.fill-pct { white-space: nowrap; flex-shrink: 0; }
+.fill-pct {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 /* ─── STATUS BADGES ───────────────────────────────────── */
 .badge {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 
-.badge-new        { color: var(--sky);     background: var(--sky-dim); }
-.badge-partial    { color: var(--amber);   background: var(--amber-dim); }
-.badge-filled     { color: var(--emerald); background: var(--emerald-dim); }
-.badge-cancelled  { color: var(--text-tertiary); background: var(--surface-2); }
+.badge-new {
+  color: var(--sky);
+  background: var(--sky-dim);
+}
+.badge-partial {
+  color: var(--amber);
+  background: var(--amber-dim);
+}
+.badge-filled {
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.badge-cancelled {
+  color: var(--crimson);
+  background: var(--crimson-dim);
+}
 
 /* ─── SIDE PILLS ─────────────────────────────────────── */
 .side-pill {
@@ -121,24 +213,49 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.5px;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: var(--radius-sm);
-  min-width: 36px;
+  min-width: 40px;
 }
 
-.side-buy  { color: var(--emerald); background: var(--emerald-dim); }
-.side-sell { color: var(--crimson); background: var(--crimson-dim); }
+.side-buy {
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.side-sell {
+  color: var(--crimson);
+  background: var(--crimson-dim);
+}
 
 /* ─── TYPOGRAPHY HELPERS ─────────────────────────────── */
-.font-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.text-10      { font-size: 10px; }
-.text-11      { font-size: 11px; }
-.fw-600       { font-weight: 600; }
-.text-right   { text-align: right; }
-.c-emerald    { color: var(--emerald); }
-.c-secondary  { color: var(--text-secondary); }
-.c-tertiary   { color: var(--text-tertiary); }
-.tz-btn       { font-variant-numeric: normal; }
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.text-10 {
+  font-size: 10px;
+}
+.text-11 {
+  font-size: 11px;
+}
+.fw-600 {
+  font-weight: 600;
+}
+.text-right {
+  text-align: right;
+}
+.c-emerald {
+  color: var(--emerald);
+}
+.c-secondary {
+  color: var(--font-mono);
+}
+.c-tertiary {
+  color: var(--font-mono);
+}
+.tz-btn {
+  font-variant-numeric: normal;
+}

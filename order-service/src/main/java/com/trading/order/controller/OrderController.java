@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,16 +52,6 @@ public class OrderController {
                 Sort.by(Sort.Direction.DESC, "timestamp"));
 
         List<Order> orders = orderRepository.findAll(pageable).getContent();
-        log.info("Returning {} recent orders", orders.size());
-
-        // Log sample order to see all fields
-        if (!orders.isEmpty()) {
-            Order sample = orders.get(0);
-            log.info("Sample order: id={}, status={}, cumQty={}, lastExecTime={}, lastExecId={}",
-                    sample.getOrderId(), sample.getStatus(), sample.getCumQty(),
-                    sample.getLastExecTime(), sample.getLastExecId());
-        }
-
         return ResponseEntity.ok(orders);
     }
 
@@ -84,7 +77,6 @@ public class OrderController {
                 .limit(actualLimit)
                 .toList();
 
-        log.info("Returning {} orders for symbol {}", filtered.size(), symbol);
         return ResponseEntity.ok(filtered);
     }
 
@@ -98,10 +90,8 @@ public class OrderController {
     public ResponseEntity<Order> getOrderById(@PathVariable String orderId) {
         Optional<Order> order = orderRepository.findByOrderId(orderId);
         if (order.isPresent()) {
-            log.info("Retrieved order: {}", orderId);
             return ResponseEntity.ok(order.get());
         }
-        log.warn("Order not found: {}", orderId);
         return ResponseEntity.notFound().build();
     }
 
@@ -115,10 +105,8 @@ public class OrderController {
     public ResponseEntity<Order> getOrderByClOrdId(@PathVariable String clOrdId) {
         Optional<Order> order = orderRepository.findByClOrdId(clOrdId);
         if (order.isPresent()) {
-            log.info("Retrieved order by ClOrdId: {}", clOrdId);
             return ResponseEntity.ok(order.get());
         }
-        log.warn("Order not found with ClOrdId: {}", clOrdId);
         return ResponseEntity.notFound().build();
     }
 
@@ -142,8 +130,30 @@ public class OrderController {
                 .limit(actualLimit)
                 .toList();
 
-        log.info("Returning {} orders with status {}", filtered.size(), status);
         return ResponseEntity.ok(filtered);
+    }
+
+    /**
+     * Get all orders received today (by date, UTC timezone).
+     * Used for historical analysis and option pricing calculations.
+     * 
+     * @return List of all orders received today
+     */
+    @GetMapping("/today")
+    public ResponseEntity<List<Order>> getTodaysOrders() {
+        LocalDate today = LocalDate.now(ZoneId.of("UTC"));
+        Instant startOfDay = today.atStartOfDay(ZoneId.of("UTC")).toInstant();
+        Instant endOfDay = today.plusDays(1).atStartOfDay(ZoneId.of("UTC")).toInstant();
+
+        // Fetch all orders and filter by today's date range
+        List<Order> todaysOrders = orderRepository.findAll().stream()
+                .filter(o -> o.getTimestamp() != null &&
+                        o.getTimestamp().isAfter(startOfDay) &&
+                        o.getTimestamp().isBefore(endOfDay))
+                .sorted((a, b) -> a.getTimestamp().compareTo(b.getTimestamp()))
+                .toList();
+
+        return ResponseEntity.ok(todaysOrders);
     }
 
     /**

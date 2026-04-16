@@ -1,4 +1,5 @@
 com\trading\execution\ExecutionServiceApplication.class
+com\trading\execution\controller\TradeController.class
 com\trading\execution\domain\Trade.class
 com\trading\execution\config\KafkaConfig.class
 com\trading\execution\consumer\TradeEventConsumer.class

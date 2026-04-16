@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 import { OrderStoreService } from '../../core/services/order-store.service';
 import { ApiClientService } from '../../core/services/api-client.service';
 import { MarketFeedService } from '../../core/services/market-feed.service';
+import { OptionPricingService } from '../../core/services/option-pricing.service';
 import { TradeEvent } from '../../core/models/trade-event.model';
 import { OptionPriceEvent } from '../../core/models/option-price-event.model';
 import { ObsidianRevealDirective } from '../../core/directives/obsidian-reveal.directive';
@@ -41,7 +42,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   constructor(
     private orderStore: OrderStoreService,
     private apiClient: ApiClientService,
-    private marketFeed: MarketFeedService
+    private marketFeed: MarketFeedService,
+    private optionPricing: OptionPricingService
   ) {}
 
 
@@ -71,10 +73,39 @@ export class DashboardComponent implements OnInit, OnDestroy {
       });
 
     /* ── Options stream → pricing preview ── */
-    this.orderStore.getLatestOptions$()
+    this.apiClient.getTodaysOrders()
       .pipe(takeUntil(this.destroy$))
-      .subscribe(options => {
-        this.previewOptions = Array.from(options.values()).slice(0, 5);
+      .subscribe({
+        next: (orders) => {
+          // Convert orders to pricing format
+          const ordersForPricing = orders.map(o => ({
+            symbol: o.symbol,
+            price: typeof o.price === 'number' ? o.price : parseFloat(o.price),
+            quantity: typeof o.quantity === 'number' ? o.quantity : parseFloat(o.quantity),
+            timestamp: o.timestamp
+          }));
+
+          // Calculate option prices
+          const calculatedPrices = this.optionPricing.calculateOptionPrices(ordersForPricing);
+          
+          // Group by symbol and pick ATM (0% strike offset) for preview
+          const atmOptions = new Map<string, OptionPriceEvent>();
+          for (const [contractId, option] of calculatedPrices) {
+            // Look for ATM contracts (strike ≈ spotPrice)
+            if (contractId.includes('CALL') && 
+                Math.abs(parseFloat(contractId.split('_')[1] || '0') - option.spotPrice) < option.spotPrice * 0.01) {
+              atmOptions.set(option.symbol, option);
+            }
+          }
+
+          // Convert to array, pick first 6 symbols (diversified preview)
+          this.previewOptions = Array.from(atmOptions.values()).slice(0, 6);
+        },
+        error: (err) => {
+          // Fallback to empty preview
+          console.log('Options API failed, showing empty preview');
+          this.previewOptions = [];
+        }
       });
 
     /* ── REST orders → status counts ── */
@@ -135,7 +166,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   getSymbolLabel(s: OptionPriceEvent): string {
-    return s.symbol ?? s.contractId?.split('_')[0] ?? '-';
+    // Extract strike and type from contractId (e.g., "AAPL_165_CALL" → "AAPL 165 CALL")
+    const contractId = s.contractId || '';
+    const parts = contractId.split('_');
+    if (parts.length >= 3) {
+      return `${parts[0]} ${parts[1]} ${parts[2]}`;
+    }
+    return s.symbol ?? contractId?.split('_')[0] ?? '-';
   }
 
   /* ── ECharts sparkline factory ── */

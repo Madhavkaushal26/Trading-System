@@ -235,8 +235,9 @@
 .main-wrapper {
   flex: 1;
   height: 100vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   position: relative;
   min-width: 0;
 }

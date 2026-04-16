@@ -41,13 +41,11 @@
       <div class="bt bt-side">SIDE</div>
       <div class="bt bt-qty text-right">EXEC QTY</div>
       <div class="bt bt-price text-right">PRICE</div>
-      <div class="bt bt-bleaves text-right">B.LEAVES</div>
-      <div class="bt bt-sleaves text-right">S.LEAVES</div>
       <div class="bt bt-id">TRADE ID</div>
     </div>
 
     <!-- Virtual scroll body -->
-    <cdk-virtual-scroll-viewport itemSize="28" class="blotter-viewport">
+    <cdk-virtual-scroll-viewport itemSize="40" class="blotter-viewport" *ngIf="filteredTrades && filteredTrades.length > 0">
       <div
         *cdkVirtualFor="let trade of filteredTrades; trackBy: trackByTradeId"
         class="blotter-row"
@@ -75,22 +73,17 @@
         <!-- PRICE -->
         <div class="bt bt-price font-mono text-right fw-600">{{ formatPrice(getPrice(trade)) }}</div>
 
-        <!-- BUY LEAVES -->
-        <div class="bt bt-bleaves font-mono text-right c-emerald-dim">
-          {{ trade.buyOrderId ? (trade.leavesQty ?? '—') : '—' }}
-        </div>
-
-        <!-- SELL LEAVES -->
-        <div class="bt bt-sleaves font-mono text-right c-crimson-dim">
-          {{ trade.sellOrderId ? (trade.leavesQty ?? '—') : '—' }}
-        </div>
-
         <!-- TRADE ID -->
-        <div class="bt bt-id font-mono c-id" [title]="trade.execId || trade.orderId || ''">
-          {{ (trade.execId || trade.orderId || '—') | slice:0:20 }}&hellip;
+        <div class="bt bt-id font-mono" [title]="trade.execId || trade.orderId || ''">
+          {{ trade.execId || trade.orderId || '—' }}
         </div>
       </div>
     </cdk-virtual-scroll-viewport>
+
+    <!-- Empty state: trades exist but filtered out -->
+    <div *ngIf="recentTrades.length > 0 && (!filteredTrades || filteredTrades.length === 0)" class="empty-state">
+      <p>No trades match the selected symbol "{{ selectedSymbol }}"</p>
+    </div>
 
     <!-- Skeleton while waiting for first data -->
     <app-skeleton-rows

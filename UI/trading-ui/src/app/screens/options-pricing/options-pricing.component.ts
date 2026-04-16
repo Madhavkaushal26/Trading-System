@@ -2,9 +2,11 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { OrderStoreService } from '../../core/services/order-store.service';
+import { ApiClientService } from '../../core/services/api-client.service';
+import { OptionPricingService } from '../../core/services/option-pricing.service';
 import { OptionPriceEvent } from '../../core/models/option-price-event.model';
-import { Subject, timer } from 'rxjs';
-import { take, takeUntil } from 'rxjs/operators';
+import { Subject, timer, interval } from 'rxjs';
+import { take, takeUntil, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'app-options-pricing',
@@ -26,12 +28,93 @@ export class OptionsPricingComponent implements OnInit, OnDestroy {
   sortedSymbols:   string[] = [];
   recentUpdates:   Set<string> = new Set();
   priceDeltas:     Map<string, { call: number; put: number; spot: number }> = new Map();
+  isLoading: boolean = true;
 
   private destroy$ = new Subject<void>();
 
-  constructor(private orderStore: OrderStoreService) {}
+  constructor(
+    private orderStore: OrderStoreService,
+    private apiClient: ApiClientService,
+    private optionPricing: OptionPricingService
+  ) {}
 
   ngOnInit(): void {
+    // Load today's orders and calculate option prices
+    this.loadAndCalculateOptions();
+
+    // Refresh prices every 30 seconds based on updated order data
+    interval(30000)
+      .pipe(
+        switchMap(() => this.apiClient.getTodaysOrders()),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(orders => {
+        this.updateOptionsFromOrders(orders);
+      });
+  }
+
+  /**
+   * Load today's orders and calculate option prices from them.
+   */
+  private loadAndCalculateOptions(): void {
+    this.isLoading = true;
+    this.apiClient.getTodaysOrders()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (orders) => {
+          this.updateOptionsFromOrders(orders);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          // Fallback to WebSocket if API fails
+          this.subscribeToWebSocketPrices();
+          this.isLoading = false;
+        }
+      });
+  }
+
+  /**
+   * Update option prices based on order history.
+   */
+  private updateOptionsFromOrders(orders: any[]): void {
+    // Convert orders to format needed by pricing service
+    const ordersForPricing = orders.map(o => ({
+      symbol: o.symbol,
+      price: typeof o.price === 'number' ? o.price : parseFloat(o.price),
+      quantity: typeof o.quantity === 'number' ? o.quantity : parseFloat(o.quantity),
+      timestamp: o.timestamp
+    }));
+
+    // Calculate option prices
+    const calculatedPrices = this.optionPricing.calculateOptionPrices(ordersForPricing);
+
+    // Update display with calculated prices
+    calculatedPrices.forEach((option, contractId) => {
+      const old = this.optionsBySymbol.get(contractId);
+      if (old) {
+        if (old.callPrice !== option.callPrice ||
+            old.putPrice  !== option.putPrice  ||
+            old.spotPrice !== option.spotPrice) {
+          this.triggerPulse(contractId);
+          this.priceDeltas.set(contractId, {
+            call: option.callPrice - old.callPrice,
+            put:  option.putPrice  - old.putPrice,
+            spot: option.spotPrice - old.spotPrice
+          });
+        }
+      } else {
+        this.triggerPulse(contractId);
+      }
+      this.optionsBySymbol.set(contractId, option);
+    });
+
+    this.updateSortedSymbols();
+  }
+
+  /**
+   * Fallback: Subscribe to WebSocket prices if API loading fails.
+   */
+  private subscribeToWebSocketPrices(): void {
     this.orderStore.getLatestOptions$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(options => {

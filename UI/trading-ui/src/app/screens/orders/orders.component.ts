@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { OrderStoreService } from '../../core/services/order-store.service';
@@ -28,7 +28,7 @@ interface Order {
   templateUrl: './orders.component.html',
   styleUrls: ['./orders.component.css']
 })
-export class OrdersComponent implements OnInit, OnDestroy {
+export class OrdersComponent implements OnInit, AfterViewInit, OnDestroy {
   allOrders:      Order[] = [];
   filteredOrders: Order[] = [];
   availableSymbols: string[] = [];
@@ -40,7 +40,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
 
   constructor(
     private orderStore: OrderStoreService,
-    private apiClient: ApiClientService
+    private apiClient: ApiClientService,
+    private ngZone: NgZone
   ) {}
 
   ngOnInit(): void {
@@ -55,6 +56,35 @@ export class OrdersComponent implements OnInit, OnDestroy {
         orders => this.updateOrdersFromApi(orders),
         err    => console.error('Error fetching orders:', err)
       );
+  }
+
+  /**
+   * Force CDK Virtual Scroll to recalculate height after view init.
+   * The viewport needs explicit height value, which isn't available until
+   * the Angular flex layout has fully settled. This triggers resize events
+   * to force CDK to recalculate dimensions properly.
+   * 
+   * We fire multiple resize events at different times to ensure CDK picks
+   * up the correct height after all layout calculations are complete.
+   */
+  ngAfterViewInit(): void {
+    // Run outside Angular zone to ensure CDK detects resize events
+    this.ngZone.runOutsideAngular(() => {
+      // First resize event - immediate (CDK usually listens on first event)
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+      }, 50);
+
+      // Second resize event - after layout stabilization
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+      }, 300);
+
+      // Third resize event - final safety measure
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+      }, 600);
+    });
   }
 
   ngOnDestroy(): void {

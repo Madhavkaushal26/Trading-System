@@ -8,36 +8,41 @@
   overflow: hidden;
 }
 
-/* ─── CARD GRID — 3 to 4 columns ─────────────────────── */
+/* ─── CARD GRID — 2 to 3 columns with better spacing ──── */
 .options-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
   overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
-  padding-right: 4px;
+  padding: 16px;
+  padding-right: 12px;
   align-content: start;
 }
 
 /* ─── BASE CARD ───────────────────────────────────────── */
 .option-card {
-  background: rgba(255,255,255,0.045);
+  background: rgba(255, 255, 255, 0.045);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 12px 14px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
   overflow: hidden;
+  min-height: 240px;
 }
 
 .option-card:hover {
   border-color: var(--border-medium);
-  box-shadow: 0 6px 32px rgba(0,0,0,0.35);
+  box-shadow: 0 6px 32px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Emerald glow pulse on price update ── */
@@ -46,8 +51,14 @@
 }
 
 @keyframes card-pulse {
-  0%   { border-color: rgba(16,185,129,0.55); box-shadow: 0 0 18px rgba(16,185,129,0.18); }
-  100% { border-color: var(--border-subtle);   box-shadow: none; }
+  0% {
+    border-color: rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
+  }
+  100% {
+    border-color: var(--border-subtle);
+    box-shadow: none;
+  }
 }
 
 /* ─── CARD TOP (Ticker + Strike) ──────────────────────── */
@@ -65,7 +76,7 @@
 }
 
 .card-ticker {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.3px;
@@ -76,16 +87,22 @@
   display: inline-flex;
   align-items: center;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.8px;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
   width: fit-content;
 }
 
-.type-call { color: var(--emerald); background: var(--emerald-dim); }
-.type-put  { color: var(--crimson); background: var(--crimson-dim); }
+.type-call {
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+.type-put {
+  color: var(--crimson);
+  background: var(--crimson-dim);
+}
 
 .card-right {
   display: flex;
@@ -95,15 +112,15 @@
 }
 
 .strike-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.2px;
 }
 
 .card-time {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--text-tertiary);
 }
 
@@ -112,13 +129,13 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 8px 0;
-  border-top:    1px solid var(--border-subtle);
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .spot-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.8px;
   color: var(--text-tertiary);
@@ -126,7 +143,7 @@
 }
 
 .spot-price {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -136,7 +153,7 @@
 }
 
 .spot-delta {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
@@ -152,23 +169,23 @@
 
 .price-row {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: 60px 1fr auto;
   align-items: center;
-  gap: 6px;
-  padding: 5px 0;
+  gap: 8px;
+  padding: 7px 0;
 }
 
 .pr-divider {
   height: 1px;
   background: var(--border-subtle);
-  margin: 1px 0;
+  margin: 2px 0;
 }
 
 .pr-label {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.6px;
 }
@@ -179,7 +196,7 @@
 }
 
 .pr-value {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.2px;
@@ -187,32 +204,47 @@
 }
 
 .pr-delta {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  min-width: 44px;
+  min-width: 48px;
   color: var(--text-tertiary);
 }
 
 /* ─── DELTA COLORS ────────────────────────────────────── */
-.delta-up   { color: var(--emerald); }
-.delta-down { color: var(--crimson); }
+.delta-up {
+  color: var(--emerald);
+}
+.delta-down {
+  color: var(--crimson);
+}
 
 /* ─── CARD FOOTER ─────────────────────────────────────── */
 .card-footer {
-  font-size: 8.5px;
+  font-size: 9px;
   color: var(--text-tertiary);
   opacity: 0.55;
   word-break: break-all;
   line-height: 1.3;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 /* ─── TYPOGRAPHY HELPERS ──────────────────────────────── */
-.font-mono   { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.c-emerald   { color: var(--emerald); }
-.c-crimson   { color: var(--crimson); }
-.c-secondary { color: var(--text-secondary); }
-.c-tertiary  { color: var(--text-tertiary); }
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.c-emerald {
+  color: var(--emerald);
+}
+.c-crimson {
+  color: var(--crimson);
+}
+.c-secondary {
+  color: var(--text-secondary);
+}
+.c-tertiary {
+  color: var(--text-tertiary);
+}
