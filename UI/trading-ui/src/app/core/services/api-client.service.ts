@@ -11,6 +11,9 @@ export interface Order {
   price: number;
   status: string;
   timestamp?: string;
+  lastExecTime?: string;
+  lastExecId?: string;
+  execType?: string;
   cumQty?: number;
   leavesQty?: number;
   avgPx?: number;

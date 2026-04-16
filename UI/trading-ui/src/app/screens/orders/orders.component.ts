@@ -45,6 +45,7 @@ interface Order {
         </div>
         <div class="order-count">
           Total: {{ allOrders.length }} | Showing: {{ filteredOrders.length }}
+          <button class="tz-toggle" (click)="toggleTimezone()">🌍 {{ userTimezone }}</button>
         </div>
       </div>
 
@@ -256,6 +257,23 @@ interface Order {
       flex: 1;
       overflow-y: auto;
     }
+
+    .tz-toggle {
+      margin-left: 16px;
+      padding: 6px 12px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .tz-toggle:hover {
+      background: #2980b9;
+    }
   `]
 })
 export class OrdersComponent implements OnInit, OnDestroy {
@@ -264,6 +282,7 @@ export class OrdersComponent implements OnInit, OnDestroy {
   availableSymbols: string[] = [];
   selectedStatus: string = '';
   selectedSymbol: string = '';
+  userTimezone: string = 'UTC';
 
   private destroy$ = new Subject<void>();
 
@@ -309,20 +328,26 @@ export class OrdersComponent implements OnInit, OnDestroy {
   }
 
   private updateOrdersFromApi(apiOrders: any[]): void {
+    // Log raw API response to debug missing fields
+    console.log('Raw API Response:', JSON.stringify(apiOrders, null, 2));
+    
     // Map API orders to UI orders, preserving all data from backend
-    this.allOrders = apiOrders.map(order => ({
-      orderId: order.orderId || '',
-      clOrdId: order.clOrdId || '',
-      symbol: order.symbol || '',
-      side: this.normalizeSide(order.side), // Ensure side is BUY or SELL
-      quantity: order.quantity || 0,
-      price: order.price || 0,
-      status: this.mapBackendStatus(order.status, order.cumQty, order.quantity),
-      filledQty: order.cumQty || 0,
-      cumQty: order.cumQty || 0,
-      timestamp: order.timestamp,
-      lastUpdated: order.lastExecTime || order.timestamp || new Date().toISOString()
-    })).sort(
+    this.allOrders = apiOrders.map(order => {
+      console.log(`Order ${order.orderId}: lastExecTime=${order.lastExecTime}, timestamp=${order.timestamp}`);
+      return {
+        orderId: order.orderId || '',
+        clOrdId: order.clOrdId || '',
+        symbol: order.symbol || '',
+        side: this.normalizeSide(order.side), // Ensure side is BUY or SELL
+        quantity: order.quantity || 0,
+        price: order.price || 0,
+        status: this.mapBackendStatus(order.status, order.cumQty, order.quantity),
+        filledQty: order.cumQty || 0,
+        cumQty: order.cumQty || 0,
+        timestamp: order.timestamp ,
+        lastUpdated: order.lastExecTime || order.timestamp || new Date().toISOString()
+      };
+    }).sort(
       (a, b) => new Date(b.timestamp || '').getTime() - new Date(a.timestamp || '').getTime()
     );
 
@@ -408,7 +433,21 @@ export class OrdersComponent implements OnInit, OnDestroy {
     try {
       const date = new Date(timeStr);
       if (isNaN(date.getTime())) return '-';
-      return date.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      
+      if (this.userTimezone === 'IST') {
+        // Convert UTC to IST (UTC+5:30)
+        const istTime = new Date(date.getTime() + (5.5 * 60 * 60 * 1000));
+        const hours = String(istTime.getUTCHours()).padStart(2, '0');
+        const minutes = String(istTime.getUTCMinutes()).padStart(2, '0');
+        const seconds = String(istTime.getUTCSeconds()).padStart(2, '0');
+        return `${hours}:${minutes}:${seconds} IST`;
+      } else {
+        // UTC (default)
+        const hours = String(date.getUTCHours()).padStart(2, '0');
+        const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+        const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+        return `${hours}:${minutes}:${seconds} UTC`;
+      }
     } catch {
       return '-';
     }
@@ -417,5 +456,11 @@ export class OrdersComponent implements OnInit, OnDestroy {
   getFillPercent(order: Order): number {
     if (order.quantity === 0) return 0;
     return Math.round((order.filledQty / order.quantity) * 100);
+  }
+
+  toggleTimezone(): void {
+    this.userTimezone = this.userTimezone === 'UTC' ? 'IST' : 'UTC';
+    // Trigger re-render of times
+    this.applyFilters();
   }
 }

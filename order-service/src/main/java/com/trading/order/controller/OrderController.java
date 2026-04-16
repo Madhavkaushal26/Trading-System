@@ -50,6 +50,15 @@ public class OrderController {
 
         List<Order> orders = orderRepository.findAll(pageable).getContent();
         log.info("Returning {} recent orders", orders.size());
+
+        // Log sample order to see all fields
+        if (!orders.isEmpty()) {
+            Order sample = orders.get(0);
+            log.info("Sample order: id={}, status={}, cumQty={}, lastExecTime={}, lastExecId={}",
+                    sample.getOrderId(), sample.getStatus(), sample.getCumQty(),
+                    sample.getLastExecTime(), sample.getLastExecId());
+        }
+
         return ResponseEntity.ok(orders);
     }
 

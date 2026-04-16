@@ -4,6 +4,8 @@ import com.trading.events.ExecutionReportEvent;
 import com.trading.events.KafkaTopics;
 import com.trading.events.TradeEvent;
 import com.trading.execution.domain.Execution;
+import com.trading.execution.domain.Trade;
+import com.trading.execution.repository.TradeRepository;
 import com.trading.execution.service.AsyncExecutionPersister;
 import com.trading.execution.service.ExecReportBuilder;
 import lombok.extern.slf4j.Slf4j;
@@ -33,11 +35,15 @@ public class TradeEventConsumer {
     private AsyncExecutionPersister persister;
 
     @Autowired
+    private TradeRepository tradeRepository;
+
+    @Autowired
     private KafkaTemplate<String, ExecutionReportEvent> kafkaTemplate;
 
     /**
      * Consume trade events and process both buy and sell execution reports.
      * Saves execution record for audit trail (both sides of the trade).
+     * Saves trade record for live blotter display.
      */
     @KafkaListener(topics = KafkaTopics.TRADES_EXECUTED, groupId = "execution-service-group")
     public void processTrade(TradeEvent trade) {
@@ -61,7 +67,6 @@ public class TradeEventConsumer {
                     trade.getSellLeavesQty());
 
             // Persist execution record (audit record with both buy and sell order IDs)
-            // This is used for reporting and blotter display
             Execution execution = Execution.builder()
                     .execId(trade.getExecId())
                     .buyOrderId(trade.getBuyOrderId())
@@ -73,6 +78,21 @@ public class TradeEventConsumer {
                     .build();
 
             persister.enqueue(execution);
+
+            // Persist trade record for live blotter display (no FK constraints)
+            Trade tradeRecord = Trade.builder()
+                    .execId(trade.getExecId())
+                    .buyOrderId(trade.getBuyOrderId())
+                    .sellOrderId(trade.getSellOrderId())
+                    .symbol(trade.getSymbol())
+                    .execQty(trade.getExecQty())
+                    .execPrice(trade.getExecPrice())
+                    .buyLeavesQty(trade.getBuyLeavesQty())
+                    .sellLeavesQty(trade.getSellLeavesQty())
+                    .matchedAt(Instant.now())
+                    .build();
+
+            tradeRepository.save(tradeRecord);
 
             log.info("FILL {} shares of {} @ {} | buy:{} sell:{}",
                     trade.getExecQty(), trade.getSymbol(), trade.getExecPrice(),

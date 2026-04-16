@@ -35,7 +35,7 @@ public class ReplaceConsumer {
      *
      * @param event the replace request event
      */
-    @KafkaListener(topics = KafkaTopics.ORDERS_REPLACE, groupId = "matching-engine-group")
+    @KafkaListener(topics = KafkaTopics.MATCHING_ENGINE_REPLACE, groupId = "matching-engine-group")
     public void handleReplaceRequest(ReplaceRequestEvent event) {
         logger.info("Received replace request: clOrdId={}, origClOrdId={}, newQty={}, newPrice={}",
                 event.getClOrdId(), event.getOrigClOrdId(), event.getNewQty(), event.getNewPrice());

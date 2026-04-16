@@ -1,5 +1,6 @@
 package com.trading.matching;
 
+import java.util.TimeZone;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
@@ -30,6 +31,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 public class MatchingEngineApplication {
 
     public static void main(String[] args) {
+        // Set timezone to UTC to avoid PostgreSQL timezone conflicts on Windows
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(MatchingEngineApplication.class, args);
     }
 }

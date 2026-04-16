@@ -136,19 +136,19 @@ public class OrderValidationService {
      * Check if order status allows cancellation.
      *
      * @param status the order status
-     * @return true if status is NEW or PARTIALLY_FILLED
+     * @return true if status is NEW or PARTIAL (partially filled)
      */
     private boolean isCancellableStatus(String status) {
-        return status != null && (status.equals("NEW") || status.equals("PARTIALLY_FILLED"));
+        return status != null && (status.equals("NEW") || status.equals("PARTIAL"));
     }
 
     /**
      * Check if order status allows replacement.
      *
      * @param status the order status
-     * @return true if status is NEW or PARTIALLY_FILLED
+     * @return true if status is NEW or PARTIAL (partially filled)
      */
     private boolean isReplaceableStatus(String status) {
-        return status != null && (status.equals("NEW") || status.equals("PARTIALLY_FILLED"));
+        return status != null && (status.equals("NEW") || status.equals("PARTIAL"));
     }
 }

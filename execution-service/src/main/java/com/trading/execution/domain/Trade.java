@@ -10,6 +10,7 @@ import java.time.Instant;
  * JPA Entity representing a trade record in the trades table.
  * Used for live blotter display showing matched trades between buy and sell
  * orders.
+ * NO foreign key constraints - allows trades to be persisted independently.
  */
 @Entity
 @Table(name = "trades")
@@ -23,19 +24,19 @@ public class Trade {
     @Column(name = "exec_id")
     private String execId;
 
-    @Column(name = "buy_order_id", nullable = false)
+    @Column(name = "buy_order_id")
     private String buyOrderId;
 
-    @Column(name = "sell_order_id", nullable = false)
+    @Column(name = "sell_order_id")
     private String sellOrderId;
 
-    @Column(name = "symbol", length = 20, nullable = false)
+    @Column(name = "symbol", length = 20)
     private String symbol;
 
-    @Column(name = "exec_qty", nullable = false)
+    @Column(name = "exec_qty")
     private BigDecimal execQty;
 
-    @Column(name = "exec_price", nullable = false)
+    @Column(name = "exec_price")
     private BigDecimal execPrice;
 
     @Column(name = "buy_leaves_qty")

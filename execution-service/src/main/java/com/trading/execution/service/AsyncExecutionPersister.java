@@ -121,6 +121,7 @@ public class AsyncExecutionPersister {
     /**
      * Update order status with filled quantity and leaves quantity.
      * Uses direct JDBC for performance.
+     * CRITICAL: Caps cumQty at the original quantity to prevent overbilling.
      * 
      * @param orderId           Order identifier
      * @param additionalFillQty Quantity filled in this execution
@@ -130,7 +131,10 @@ public class AsyncExecutionPersister {
     public void updateOrderStatus(String orderId, BigDecimal additionalFillQty, BigDecimal leavesQty) {
         try (Connection conn = dataSource.getConnection()) {
             String status = leavesQty.compareTo(BigDecimal.ZERO) == 0 ? "FILLED" : "PARTIAL";
-            String sql = "UPDATE orders SET status=?, cum_qty=cum_qty+?, leaves_qty=?, last_exec_time=NOW() WHERE order_id=?";
+            // CRITICAL FIX: Cap cumQty at quantity to prevent overbilling (Bug: order for
+            // 70 qty filled 100)
+            // SQL: cum_qty = LEAST(cum_qty + additionalFillQty, quantity)
+            String sql = "UPDATE orders SET status=?, cum_qty=LEAST(cum_qty+?, quantity), leaves_qty=?, last_exec_time=NOW() WHERE order_id=?";
 
             try (PreparedStatement stmt = conn.prepareStatement(sql)) {
                 stmt.setString(1, status);
@@ -140,7 +144,7 @@ public class AsyncExecutionPersister {
 
                 int rows = stmt.executeUpdate();
                 if (rows > 0) {
-                    log.debug("Updated order {} status to {} with +{} fill, leaves={}",
+                    log.debug("Updated order {} status to {} with +{} fill (capped at qty), leaves={}",
                             orderId, status, additionalFillQty, leavesQty);
                 } else {
                     log.warn("Order {} not found for status update", orderId);

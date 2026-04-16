@@ -133,6 +133,26 @@ public class AsyncOrderPersister {
     }
 
     /**
+     * Persist a single order SYNCHRONOUSLY (immediately).
+     * Used for critical operations like new order creation where the order must be
+     * in the database BEFORE downstream services (matching engine) try to update
+     * it.
+     * Prevents race condition where matching engine fills orders before they exist
+     * in DB.
+     * 
+     * @param order the order to persist immediately
+     */
+    public void persistSynchronously(Order order) {
+        try {
+            orderRepository.save(order);
+            logger.info("Order persisted synchronously: orderId={}", order.getOrderId());
+        } catch (Exception e) {
+            logger.error("Error persisting order synchronously: orderId={}", order.getOrderId(), e);
+            throw new RuntimeException("Failed to persist order: " + order.getOrderId(), e);
+        }
+    }
+
+    /**
      * Update order status and optionally add to filled quantity via direct JDBC.
      * Used for cancel/replace operations to avoid queuing.
      *

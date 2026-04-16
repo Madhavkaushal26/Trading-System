@@ -28,6 +28,19 @@ CREATE TABLE executions (
     matched_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- Create trades table (for live blotter display - MATCH records)
+CREATE TABLE trades (
+    exec_id VARCHAR PRIMARY KEY,
+    buy_order_id VARCHAR,
+    sell_order_id VARCHAR,
+    symbol VARCHAR(20),
+    exec_qty NUMERIC,
+    exec_price NUMERIC(15,2),
+    buy_leaves_qty NUMERIC(15,0),
+    sell_leaves_qty NUMERIC(15,0),
+    matched_at TIMESTAMPTZ DEFAULT now()
+);
+
 -- Create security_master table
 CREATE TABLE security_master (
     symbol VARCHAR(20) PRIMARY KEY,
@@ -75,3 +88,5 @@ CREATE INDEX IF NOT EXISTS idx_exec_buy ON executions(buy_order_id);
 CREATE INDEX IF NOT EXISTS idx_exec_sell ON executions(sell_order_id);
 CREATE INDEX IF NOT EXISTS idx_exec_symbol ON executions(symbol);
 CREATE INDEX IF NOT EXISTS idx_exec_matched ON executions(matched_at);
+CREATE INDEX IF NOT EXISTS idx_trades_symbol ON trades(symbol);
+CREATE INDEX IF NOT EXISTS idx_trades_matched ON trades(matched_at);

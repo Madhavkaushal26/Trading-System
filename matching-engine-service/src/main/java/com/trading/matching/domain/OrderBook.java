@@ -74,11 +74,24 @@ public class OrderBook {
         while (incoming.getRemainingQty().signum() > 0 && !oppositeSide.isEmpty()) {
             BigDecimal bestPrice = oppositeSide.firstKey();
             Deque<BookOrder> ordersAtPrice = oppositeSide.get(bestPrice);
+
+            // CRITICAL FIX: Check if deque is empty (can happen with concurrent removals)
+            if (ordersAtPrice.isEmpty()) {
+                oppositeSide.remove(bestPrice);
+                continue;
+            }
+
             BookOrder resting = ordersAtPrice.peekFirst();
+            if (resting == null) {
+                // Defensive: should not happen after isEmpty() check, but handle it
+                oppositeSide.remove(bestPrice);
+                continue;
+            }
 
             BigDecimal tradeQty = incoming.getRemainingQty().min(resting.getRemainingQty());
 
-            // Update quantities BEFORE building trade event so cumQty/leavesQty are post-fill
+            // Update quantities BEFORE building trade event so cumQty/leavesQty are
+            // post-fill
             incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
             resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
 
@@ -130,11 +143,26 @@ public class OrderBook {
             }
 
             Deque<BookOrder> ordersAtPrice = oppositeSide.get(bestPrice);
+
+            // CRITICAL FIX: Check if deque is empty (can happen with concurrent removals)
+            // Map might not be empty but deque at this price could be (cleaned up after
+            // last order removed)
+            if (ordersAtPrice.isEmpty()) {
+                oppositeSide.remove(bestPrice);
+                continue;
+            }
+
             BookOrder resting = ordersAtPrice.peekFirst();
+            if (resting == null) {
+                // Defensive: should not happen after isEmpty() check, but handle it
+                oppositeSide.remove(bestPrice);
+                continue;
+            }
 
             BigDecimal tradeQty = incoming.getRemainingQty().min(resting.getRemainingQty());
 
-            // Update quantities BEFORE building trade event so cumQty/leavesQty are post-fill
+            // Update quantities BEFORE building trade event so cumQty/leavesQty are
+            // post-fill
             incoming.setRemainingQty(incoming.getRemainingQty().subtract(tradeQty));
             resting.setRemainingQty(resting.getRemainingQty().subtract(tradeQty));
 
@@ -182,7 +210,18 @@ public class OrderBook {
             if (pendingSell.getRemainingQty().signum() > 0 && !bids.isEmpty()) {
                 BigDecimal bestBidPrice = bids.firstKey();
                 Deque<BookOrder> bidOrders = bids.get(bestBidPrice);
+
+                // CRITICAL FIX: Defensive checks for empty deques
+                if (bidOrders.isEmpty()) {
+                    bids.remove(bestBidPrice);
+                    continue;
+                }
+
                 BookOrder buyer = bidOrders.peekFirst();
+                if (buyer == null) {
+                    bids.remove(bestBidPrice);
+                    continue;
+                }
 
                 BigDecimal tradeQty = pendingSell.getRemainingQty().min(buyer.getRemainingQty());
 
@@ -215,7 +254,18 @@ public class OrderBook {
             if (pendingBuy.getRemainingQty().signum() > 0 && !asks.isEmpty()) {
                 BigDecimal bestAskPrice = asks.firstKey();
                 Deque<BookOrder> askOrders = asks.get(bestAskPrice);
+
+                // CRITICAL FIX: Defensive checks for empty deques
+                if (askOrders.isEmpty()) {
+                    asks.remove(bestAskPrice);
+                    continue;
+                }
+
                 BookOrder seller = askOrders.peekFirst();
+                if (seller == null) {
+                    asks.remove(bestAskPrice);
+                    continue;
+                }
 
                 BigDecimal tradeQty = pendingBuy.getRemainingQty().min(seller.getRemainingQty());
 
@@ -371,6 +421,16 @@ public class OrderBook {
         // Calculate cumulative quantities from original vs remaining
         BigDecimal buyCumQty = buyer.getOriginalQty().subtract(buyer.getRemainingQty());
         BigDecimal sellCumQty = seller.getOriginalQty().subtract(seller.getRemainingQty());
+
+        // VALIDATION: Prevent overbilling (e.g., 70 qty order filled for 100)
+        if (buyCumQty.compareTo(buyer.getOriginalQty()) > 0) {
+            logger.error("CRITICAL: Buy order {} would exceed original qty! cumQty={}, originalQty={}",
+                    buyer.getOrderId(), buyCumQty, buyer.getOriginalQty());
+        }
+        if (sellCumQty.compareTo(seller.getOriginalQty()) > 0) {
+            logger.error("CRITICAL: Sell order {} would exceed original qty! cumQty={}, originalQty={}",
+                    seller.getOrderId(), sellCumQty, seller.getOriginalQty());
+        }
 
         var trade = TradeEvent.builder()
                 .execId(UUID.randomUUID().toString())

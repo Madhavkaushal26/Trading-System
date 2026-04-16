@@ -21,6 +21,9 @@ public class KafkaTopics {
     /** Topic for order replacement requests */
     public static final String ORDERS_REPLACE = "orders.replace";
 
+    /** Topic for replace requests to matching engine (internal) */
+    public static final String MATCHING_ENGINE_REPLACE = "matching.engine.replace";
+
     /** Topic for executed trades */
     public static final String TRADES_EXECUTED = "trades.executed";
 

@@ -100,14 +100,13 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
         return timeStr.split('T').join(' ').split('.')[0] || timeStr;
       }
       
-      const dateStr = date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' });
-      const timeStr2 = date.toLocaleTimeString('en-US', { 
-        hour12: false, 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        second: '2-digit' 
-      });
-      return `${dateStr} ${timeStr2}`;
+      // Use UTC methods to avoid browser timezone conversion
+      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(date.getUTCDate()).padStart(2, '0');
+      const hours = String(date.getUTCHours()).padStart(2, '0');
+      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+      const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+      return `${month}/${day} ${hours}:${minutes}:${seconds}`;
     } catch {
       // Last resort fallback
       return timeStr.split('T').join(' ').split('.')[0] || timeStr;
@@ -122,12 +121,11 @@ export class LiveOrderBlotterComponent implements OnInit, OnDestroy {
         const timePart = timeStr.split('T')[1]?.split('.')[0];
         return timePart || timeStr;
       }
-      return date.toLocaleTimeString('en-US', { 
-        hour12: false, 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        second: '2-digit' 
-      });
+      // Use UTC methods to avoid browser timezone conversion
+      const hours = String(date.getUTCHours()).padStart(2, '0');
+      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+      const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+      return `${hours}:${minutes}:${seconds}`;
     } catch {
       const timePart = timeStr.split('T')[1]?.split('.')[0];
       return timePart || timeStr;

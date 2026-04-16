@@ -84,8 +84,11 @@ public class NewOrderConsumer {
                                         .timestamp(Instant.now())
                                         .build();
 
-                        // Enqueue for async persistence
-                        persister.enqueue(order);
+                        // CRITICAL FIX: Persist synchronously BEFORE publishing ValidatedOrderEvent
+                        // Race condition: if order not in DB when matching engine matches it, execution
+                        // service will fail to update order status. Must ensure order exists first.
+                        persister.persistSynchronously(order);
+                        logger.debug("Order persisted synchronously: orderId={}", order.getOrderId());
 
                         // Publish validation event
                         var validated = new ValidatedOrderEvent();

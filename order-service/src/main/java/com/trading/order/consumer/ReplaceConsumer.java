@@ -123,6 +123,23 @@ public class ReplaceConsumer {
             // Persist updated order
             persister.enqueue(order);
 
+            // CRITICAL FIX: Publish ReplaceRequestEvent to matching engine BEFORE ACK
+            // so order book gets updated and order loses time priority (moved to back)
+            // Must use same event as received to preserve orderId for matching engine to
+            // find
+            var replaceEvent2 = new ReplaceRequestEvent();
+            replaceEvent2.setEventId(replaceEvent.getEventId());
+            replaceEvent2.setEventTime(replaceEvent.getEventTime());
+            replaceEvent2.setEventType(replaceEvent.getEventType());
+            replaceEvent2.setSymbol(order.getSymbol());
+            replaceEvent2.setOrderId(order.getOrderId()); // Use original orderId
+            replaceEvent2.setClOrdId(replaceEvent.getClOrdId());
+            replaceEvent2.setOrigClOrdId(replaceEvent.getOrigClOrdId());
+            replaceEvent2.setNewQty(replaceEvent.getNewQty());
+            replaceEvent2.setNewPrice(replaceEvent.getNewPrice());
+            kafkaTemplate.send(KafkaTopics.MATCHING_ENGINE_REPLACE, replaceEvent2);
+            logger.debug("Published ReplaceRequestEvent to matching engine for order {}", order.getOrderId());
+
             // Publish replace acknowledgment
             var execReport = ExecReportFactory.replaceAck(order);
             kafkaTemplate.send(KafkaTopics.EXECUTIONS_ACK, execReport);

@@ -21,14 +21,21 @@ REM --- Step 2: Verify containers are running ---
 echo Checking if Docker containers are running...
 docker ps | findstr "kafka" >nul
 if %errorlevel% neq 0 (
-    echo [ERROR] Kafka container is not running.
-    echo Please start docker-compose manually first:
-    echo   docker-compose up -d
-    echo Then run this script again.
-    pause
-    exit /b 1
+    echo [WARNING] Docker containers are not running.
+    echo Starting docker-compose...
+    docker-compose up -d
+    if %errorlevel% neq 0 (
+        echo [ERROR] Failed to start docker-compose.
+        echo Check your docker-compose.yml and try again.
+        pause
+        exit /b 1
+    )
+    echo [*] Waiting for containers to be ready...
+    timeout /t 8 /nobreak >nul
+    echo [OK] Docker containers started
+) else (
+    echo [OK] Containers are already running
 )
-echo [OK] Containers are running
 
 REM --- Step 3: Build all Java services ---
 echo.
