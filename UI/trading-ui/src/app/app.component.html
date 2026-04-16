@@ -1,24 +1,110 @@
-<div class="app-container">
-  <header class="top-bar">
-    <div class="header-content">
-      <h1>{{ title }}</h1>
-      <nav class="nav-links">
-        <a routerLink="/live" [class.active]="isActive('/live')">Live Blotter</a>
-        <a routerLink="/orders" [class.active]="isActive('/orders')">Orders</a>
-        <a routerLink="/options" [class.active]="isActive('/options')">Options Pricing</a>
-        <a routerLink="/analytics" [class.active]="isActive('/analytics')">Analytics</a>
-      </nav>
-      <div class="connection-badge">
-        <div 
-          class="status-dot" 
-          [style.background-color]="getStatusColor(connectionStatus$ | async)"
-        ></div>
-        <span class="status-label">{{ connectionStatus$ | async }}</span>
+<div class="shell">
+
+  <!-- ══════════════════════════════════════════
+       SLIM SIDEBAR — 72px, icon-only + tooltips
+       ══════════════════════════════════════════ -->
+  <nav class="sidebar">
+
+    <!-- Brand Mark -->
+    <div class="sidebar-brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+          <path d="M3 10H17M3 5L10 2L17 5V15L10 18L3 15V5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="10" cy="10" r="2" fill="currentColor"/>
+        </svg>
       </div>
     </div>
-  </header>
 
-  <main class="main-content">
-    <router-outlet></router-outlet>
-  </main>
+    <!-- Navigation -->
+    <ul class="nav-list">
+
+      <!-- Command Center / Home -->
+      <li class="nav-item">
+        <a routerLink="/home" routerLinkActive="active" class="nav-link" id="nav-home">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span class="nav-tooltip">Command Center</span>
+          <span class="nav-active-bar"></span>
+        </a>
+      </li>
+
+      <!-- Live Blotter -->
+      <li class="nav-item">
+        <a routerLink="/live" routerLinkActive="active" class="nav-link" id="nav-live">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span class="nav-tooltip">Live Blotter</span>
+          <span class="nav-active-bar"></span>
+        </a>
+      </li>
+
+      <!-- Orders -->
+      <li class="nav-item">
+        <a routerLink="/orders" routerLinkActive="active" class="nav-link" id="nav-orders">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/>
+            <line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/>
+            <line x1="3" y1="12" x2="3.01" y2="12"/>
+            <line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          <span class="nav-tooltip">Orders</span>
+          <span class="nav-active-bar"></span>
+        </a>
+      </li>
+
+      <!-- Options Pricing -->
+      <li class="nav-item">
+        <a routerLink="/options" routerLinkActive="active" class="nav-link" id="nav-options">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+            <polyline points="17 6 23 6 23 12"/>
+          </svg>
+          <span class="nav-tooltip">Options Pricing</span>
+          <span class="nav-active-bar"></span>
+        </a>
+      </li>
+
+      <!-- Analytics -->
+      <li class="nav-item">
+        <a routerLink="/analytics" routerLinkActive="active" class="nav-link" id="nav-analytics">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6"  y1="20" x2="6"  y2="14"/>
+          </svg>
+          <span class="nav-tooltip">Analytics</span>
+          <span class="nav-active-bar"></span>
+        </a>
+      </li>
+
+    </ul>
+
+    <!-- ── Connection Heartbeat ── -->
+    <div class="sidebar-footer">
+      <div class="heartbeat" [class]="getStatusClass(connectionStatus$ | async)">
+        <div class="hb-rings">
+          <div class="hb-ring hb-ring--outer"></div>
+          <div class="hb-ring hb-ring--inner"></div>
+          <div class="hb-core"></div>
+        </div>
+        <span class="nav-tooltip hb-label">{{ connectionStatus$ | async }}</span>
+      </div>
+    </div>
+
+  </nav>
+
+  <!-- ══════════════════════════════════════════
+       MAIN CONTENT AREA
+       ══════════════════════════════════════════ -->
+  <div class="main-wrapper" [@routeAnim]="prepareRoute(outlet)">
+    <router-outlet #outlet="outlet"></router-outlet>
+  </div>
+
 </div>

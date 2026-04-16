@@ -1,215 +1,218 @@
-.options-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  padding: 20px;
-  gap: 16px;
+/* ══════════════════════════════════════════════════════
+   OPTIONS PRICING — High-Density Glassmorphism Cards
+   3-4 column grid · JetBrains Mono · tabular-nums
+   ══════════════════════════════════════════════════════ */
+
+.options-page {
+  height: 100vh;
+  overflow: hidden;
 }
 
-.options-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--bg-secondary);
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.options-header h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--accent);
-  font-family: var(--mono-font);
-}
-
-.option-count {
-  font-family: var(--mono-font);
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.cards-grid {
+/* ─── CARD GRID — 3 to 4 columns ─────────────────────── */
+.options-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
   overflow-y: auto;
-  padding-right: 8px;
+  min-height: 0;
+  padding-right: 4px;
+  align-content: start;
 }
 
-.cards-grid::-webkit-scrollbar {
-  width: 8px;
-}
-
-.cards-grid::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-}
-
-.cards-grid::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
-}
-
-.cards-grid::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-
+/* ─── BASE CARD ───────────────────────────────────────── */
 .option-card {
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 12px;
+  background: rgba(255,255,255,0.045);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  transition: all 200ms ease;
-  font-family: var(--mono-font);
-  font-size: 12px;
+  gap: 10px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  overflow: hidden;
 }
 
 .option-card:hover {
-  border-color: var(--accent);
-  box-shadow: 0 0 12px rgba(0, 212, 170, 0.1);
+  border-color: var(--border-medium);
+  box-shadow: 0 6px 32px rgba(0,0,0,0.35);
 }
 
-.option-card.pulse {
-  animation: cardPulse 600ms ease-out;
+/* ── Emerald glow pulse on price update ── */
+.card--pulse {
+  animation: card-pulse 0.7s ease-out;
 }
 
-@keyframes cardPulse {
-  0% {
-    background-color: #ffeb3b;
-    box-shadow: 0 0 16px rgba(255, 235, 59, 0.4);
-  }
-  100% {
-    background-color: var(--bg-secondary);
-    box-shadow: none;
-  }
+@keyframes card-pulse {
+  0%   { border-color: rgba(16,185,129,0.55); box-shadow: 0 0 18px rgba(16,185,129,0.18); }
+  100% { border-color: var(--border-subtle);   box-shadow: none; }
 }
 
-.card-header {
+/* ─── CARD TOP (Ticker + Strike) ──────────────────────── */
+.card-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.symbol {
-  font-weight: 600;
-  color: var(--accent);
-  font-size: 14px;
-}
-
-.strike-info {
+.card-left {
   display: flex;
+  flex-direction: column;
   gap: 4px;
-  align-items: center;
 }
 
-.strike-badge {
-  font-size: 10px;
-  color: var(--text-secondary);
-  background: rgba(255,255,255,0.05);
-  padding: 2px 6px;
-  border-radius: 3px;
+.card-ticker {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+  line-height: 1;
 }
 
 .type-badge {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  width: fit-content;
 }
 
-.call-badge {
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.15);
-}
+.type-call { color: var(--emerald); background: var(--emerald-dim); }
+.type-put  { color: var(--crimson); background: var(--crimson-dim); }
 
-.put-badge {
-  color: #ff6b6b;
-  background: rgba(255, 107, 107, 0.15);
-}
-
-.timestamp {
-  color: var(--text-secondary);
-  font-size: 10px;
-  width: 100%;
-}
-
-.card-body {
+.card-right {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.strike-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+.card-time {
+  font-size: 9px;
+  color: var(--text-tertiary);
+}
+
+/* ─── SPOT PRICE — large focal element ───────────────── */
+.spot-section {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0;
+  border-top:    1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.spot-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.spot-price {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  flex: 1;
+}
+
+.spot-delta {
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ─── CALL / PUT ROWS ─────────────────────────────────── */
+.price-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
 .price-row {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
   align-items: center;
-  padding: 6px 0;
+  gap: 6px;
+  padding: 5px 0;
 }
 
-.price-label {
-  color: var(--text-secondary);
-  font-weight: 500;
-  min-width: 50px;
-}
-
-.price-value {
-  text-align: right;
-  font-weight: 600;
-  color: var(--text-primary);
-  min-width: 80px;
-}
-
-.price-value.call {
-  color: #22c55e;
-}
-
-.price-value.put {
-  color: #ff6b6b;
-}
-
-.divider {
+.pr-divider {
   height: 1px;
-  background-color: var(--border);
-  margin: 2px 0;
+  background: var(--border-subtle);
+  margin: 1px 0;
 }
 
-.card-footer {
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
-.contract-id {
-  color: var(--text-secondary);
-  font-size: 10px;
-  word-break: break-all;
-}
-
-.empty-state {
+.pr-label {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex: 1;
-  color: var(--text-secondary);
-  font-family: var(--mono-font);
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
 }
 
-.empty-message {
-  font-size: 14px;
+.pr-arrow {
+  flex-shrink: 0;
+  opacity: 0.7;
 }
 
-@media (max-width: 1280px) {
-  .cards-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
+.pr-value {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+  text-align: right;
 }
+
+.pr-delta {
+  font-size: 9px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  min-width: 44px;
+  color: var(--text-tertiary);
+}
+
+/* ─── DELTA COLORS ────────────────────────────────────── */
+.delta-up   { color: var(--emerald); }
+.delta-down { color: var(--crimson); }
+
+/* ─── CARD FOOTER ─────────────────────────────────────── */
+.card-footer {
+  font-size: 8.5px;
+  color: var(--text-tertiary);
+  opacity: 0.55;
+  word-break: break-all;
+  line-height: 1.3;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 6px;
+}
+
+/* ─── TYPOGRAPHY HELPERS ──────────────────────────────── */
+.font-mono   { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.c-emerald   { color: var(--emerald); }
+.c-crimson   { color: var(--crimson); }
+.c-secondary { color: var(--text-secondary); }
+.c-tertiary  { color: var(--text-tertiary); }

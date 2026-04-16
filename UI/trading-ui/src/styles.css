@@ -1,1 +1,303 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   OBSIDIAN TERMINAL — GLOBAL DESIGN SYSTEM
+   Trading System V2 · Premium Retail · Command Center Aesthetic
+   ========================================================================== */
+
+/* ─── DESIGN TOKENS ───────────────────────────────────────────────────────── */
+:root {
+  /* Core Palette */
+  --obsidian:        #0A0A0B;
+  --surface-1:       #111113;
+  --surface-2:       #17171A;
+  --surface-3:       #1E1E23;
+  --surface-hover:   #25252B;
+
+  /* Accent — Cyber Emerald */
+  --emerald:         #10B981;
+  --emerald-dim:     rgba(16, 185, 129, 0.12);
+  --emerald-glow:    rgba(16, 185, 129, 0.30);
+  --emerald-glow-lg: rgba(16, 185, 129, 0.15);
+
+  /* Accent — Vivid Crimson */
+  --crimson:         #EF4444;
+  --crimson-dim:     rgba(239, 68, 68, 0.12);
+  --crimson-glow:    rgba(239, 68, 68, 0.30);
+
+  /* Accent — Amber */
+  --amber:           #F59E0B;
+  --amber-dim:       rgba(245, 158, 11, 0.12);
+
+  /* Accent — Sky */
+  --sky:             #38BDF8;
+  --sky-dim:         rgba(56, 189, 248, 0.12);
+
+  /* Typography Colors */
+  --text-primary:    #F4F4F5;
+  --text-secondary:  #71717A;
+  --text-tertiary:   #3F3F46;
+  --text-accent:     var(--emerald);
+
+  /* Borders */
+  --border-subtle:   rgba(255, 255, 255, 0.055);
+  --border-medium:   rgba(255, 255, 255, 0.10);
+  --border-strong:   rgba(255, 255, 255, 0.16);
+  --border-accent:   rgba(16, 185, 129, 0.35);
+
+  /* Sidebar */
+  --sidebar-w:       72px;
+
+  /* Typography */
+  --font-display:    'Bricolage Grotesque', system-ui, sans-serif;
+  --font-mono:       'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  --font-ui:         'Bricolage Grotesque', system-ui, sans-serif;
+
+  /* Motion */
+  --ease-expo:       cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth:     cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Radii — strict cap at 8px per spec */
+  --radius-sm:  4px;
+  --radius-md:  6px;
+  --radius-lg:  8px;
+}
+
+/* ─── RESET ────────────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ─── BASE BODY — Obsidian + Grid Overlay ──────────────────────────────────── */
+body {
+  background-color: var(--obsidian);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Subtle 40px geometric grid — the "Terminal" texture */
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ─── SCROLLBARS ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar               { width: 3px; height: 3px; }
+::-webkit-scrollbar-track         { background: transparent; }
+::-webkit-scrollbar-thumb         { background: var(--surface-3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover   { background: var(--text-tertiary); }
+
+/* ─── TABULAR NUMBERS — critical for live price updates ───────────────────── */
+.mono,
+.price,
+.qty,
+.stat-value,
+[data-numeric] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ─── GLASSMORPHISM UTILITIES ─────────────────────────────────────────────── */
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.065);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-medium);
+}
+
+/* ─── COLOR UTILITIES ─────────────────────────────────────────────────────── */
+.c-emerald   { color: var(--emerald); }
+.c-crimson   { color: var(--crimson); }
+.c-amber     { color: var(--amber); }
+.c-sky       { color: var(--sky); }
+.c-secondary { color: var(--text-secondary); }
+.c-tertiary  { color: var(--text-tertiary); }
+
+/* ─── PAGE TRANSITION KEYFRAME ────────────────────────────────────────────── */
+@keyframes obsidian-slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── COMMON PAGE WRAPPER ─────────────────────────────────────────────────── */
+.page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 20px 24px;
+  gap: 16px;
+}
+
+/* ─── PAGE HEADER ─────────────────────────────────────────────────────────── */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-title h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+
+.page-title .page-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--emerald);
+  background: var(--emerald-dim);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ─── CONTROL BAR ─────────────────────────────────────────────────────────── */
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ─── PREMIUM SELECT ──────────────────────────────────────────────────────── */
+.select-obsidian {
+  appearance: none;
+  background: var(--surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 6px 32px 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  min-width: 120px;
+  transition: border-color 0.15s;
+}
+
+.select-obsidian:hover   { border-color: var(--border-medium); }
+.select-obsidian:focus   { outline: none; border-color: var(--emerald); }
+.select-obsidian option  { background: var(--surface-2); }
+
+/* ─── PREMIUM BUTTON ──────────────────────────────────────────────────────── */
+.btn-obsidian {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+}
+
+.btn-obsidian:hover {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+  background: var(--surface-3);
+}
+
+.btn-obsidian.active {
+  border-color: var(--emerald);
+  color: var(--emerald);
+  background: var(--emerald-dim);
+}
+
+/* ─── STATUS BADGES ───────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.badge-new      { color: var(--sky);    background: var(--sky-dim); }
+.badge-partial  { color: var(--amber);  background: var(--amber-dim); }
+.badge-filled   { color: var(--emerald); background: var(--emerald-dim); }
+.badge-cancelled { color: var(--text-secondary); background: var(--surface-3); }
+
+/* ─── SIDE INDICATORS ─────────────────────────────────────────────────────── */
+.side-buy  { color: var(--emerald); }
+.side-sell { color: var(--crimson); }
+
+/* ─── EMPTY STATE ─────────────────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 12px;
+  color: var(--text-tertiary);
+}
+
+.empty-state p {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.empty-pulse {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: empty-breathe 3s ease-in-out infinite;
+}
+
+@keyframes empty-breathe {
+  0%, 100% { border-color: var(--border-subtle); opacity: 0.5; }
+  50%       { border-color: var(--border-medium); opacity: 1; }
+}
+
+/* ─── COUNTER BADGE ───────────────────────────────────────────────────────── */
+.count-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+}

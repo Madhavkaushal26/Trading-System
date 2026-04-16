@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { OrderStoreService } from '../../core/services/order-store.service';
 import { OptionPriceEvent } from '../../core/models/option-price-event.model';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Subject, timer } from 'rxjs';
+import { take, takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'app-options-pricing',
@@ -13,18 +13,19 @@ import { takeUntil } from 'rxjs/operators';
   templateUrl: './options-pricing.component.html',
   styleUrls: ['./options-pricing.component.css'],
   animations: [
-    trigger('pulse', [
+    trigger('cardEnter', [
       transition(':enter', [
-        style({ backgroundColor: '#ffeb3b' }),
-        animate('500ms ease-out', style({ backgroundColor: 'var(--bg-secondary)' }))
+        style({ opacity: 0, transform: 'translateY(12px) scale(0.98)' }),
+        animate('340ms cubic-bezier(0.16,1,0.3,1)', style({ opacity: 1, transform: 'translateY(0) scale(1)' }))
       ])
     ])
   ]
 })
 export class OptionsPricingComponent implements OnInit, OnDestroy {
   optionsBySymbol: Map<string, OptionPriceEvent> = new Map();
-  sortedSymbols: string[] = [];
-  recentUpdates: Set<string> = new Set();
+  sortedSymbols:   string[] = [];
+  recentUpdates:   Set<string> = new Set();
+  priceDeltas:     Map<string, { call: number; put: number; spot: number }> = new Map();
 
   private destroy$ = new Subject<void>();
 
@@ -35,14 +36,17 @@ export class OptionsPricingComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(options => {
         options.forEach((option, key) => {
-          if (this.optionsBySymbol.has(key)) {
-            const oldOption = this.optionsBySymbol.get(key);
-            if (oldOption && (
-              oldOption.callPrice !== option.callPrice ||
-              oldOption.putPrice !== option.putPrice ||
-              oldOption.spotPrice !== option.spotPrice
-            )) {
+          const old = this.optionsBySymbol.get(key);
+          if (old) {
+            if (old.callPrice !== option.callPrice ||
+                old.putPrice  !== option.putPrice  ||
+                old.spotPrice !== option.spotPrice) {
               this.triggerPulse(key);
+              this.priceDeltas.set(key, {
+                call: option.callPrice - old.callPrice,
+                put:  option.putPrice  - old.putPrice,
+                spot: option.spotPrice - old.spotPrice
+              });
             }
           } else {
             this.triggerPulse(key);
@@ -62,64 +66,50 @@ export class OptionsPricingComponent implements OnInit, OnDestroy {
     this.sortedSymbols = Array.from(this.optionsBySymbol.keys()).sort();
   }
 
+  /* Fixed: use RxJS timer instead of setTimeout (zone-aware) */
   private triggerPulse(key: string): void {
     this.recentUpdates.add(key);
-    setTimeout(() => this.recentUpdates.delete(key), 600);
+    timer(700).pipe(take(1)).subscribe(() => this.recentUpdates.delete(key));
   }
 
-  hasPulse(key: string): boolean {
-    return this.recentUpdates.has(key);
+  hasPulse(key: string):     boolean { return this.recentUpdates.has(key); }
+  getOptionData(s: string):  OptionPriceEvent | undefined { return this.optionsBySymbol.get(s); }
+
+  formatPrice(price: number): string { return (+price).toFixed(2); }
+
+  getDelta(key: string, field: 'call' | 'put' | 'spot'): number {
+    return this.priceDeltas.get(key)?.[field] ?? 0;
   }
 
-  formatPrice(price: number): string {
-    return price.toFixed(2);
+  getDeltaClass(v: number): string {
+    if (v > 0) return 'delta-up';
+    if (v < 0) return 'delta-down';
+    return '';
   }
 
-  getOptionData(symbol: string): OptionPriceEvent | undefined {
-    return this.optionsBySymbol.get(symbol);
-  }
-
-  formatDateTime(timeStr: string): string {
-    if (!timeStr) return '-';
-    try {
-      const date = new Date(timeStr);
-      if (isNaN(date.getTime())) {
-        return timeStr.split('T').join(' ').split('.')[0] || timeStr;
-      }
-      // Use UTC methods to avoid browser timezone conversion
-      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-      const day = String(date.getUTCDate()).padStart(2, '0');
-      const hours = String(date.getUTCHours()).padStart(2, '0');
-      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-      const seconds = String(date.getUTCSeconds()).padStart(2, '0');
-      return `${month}/${day} ${hours}:${minutes}:${seconds}`;
-    } catch {
-      return timeStr.split('T').join(' ').split('.')[0] || timeStr;
-    }
+  getDeltaArrow(v: number): string {
+    if (v > 0) return '▲';
+    if (v < 0) return '▼';
+    return '–';
   }
 
   formatTime(timeStr: string): string {
     if (!timeStr) return '-';
     try {
-      // Handle ISO-8601 format strings (e.g., "2026-04-14T08:02:28.123456Z")
-      const date = new Date(timeStr);
-      
-      // Check if date is valid
-      if (isNaN(date.getTime())) {
-        // Fallback: extract time portion from ISO string
-        const timePart = timeStr.split('T')[1]?.split('.')[0];
-        return timePart || timeStr;
-      }
-      
-      // Use UTC methods to avoid browser timezone conversion
-      const hours = String(date.getUTCHours()).padStart(2, '0');
-      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-      const seconds = String(date.getUTCSeconds()).padStart(2, '0');
-      return `${hours}:${minutes}:${seconds}`;
-    } catch {
-      // Last resort fallback
-      const timePart = timeStr.split('T')[1]?.split('.')[0];
-      return timePart || timeStr;
-    }
+      const d = new Date(timeStr);
+      if (isNaN(d.getTime())) return timeStr.split('T')[1]?.split('.')[0] ?? '-';
+      return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}:${String(d.getUTCSeconds()).padStart(2,'0')}`;
+    } catch { return '-'; }
+  }
+
+  getContractType(symbol: string): string {
+    if (symbol.includes('CALL')) return 'CALL';
+    if (symbol.includes('PUT'))  return 'PUT';
+    return '—';
+  }
+
+  getStrike(symbol: string): string {
+    const parts = symbol.split('_');
+    return parts.length > 1 ? parts[1] : '—';
   }
 }

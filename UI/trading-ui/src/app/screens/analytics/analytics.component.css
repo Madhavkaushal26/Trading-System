@@ -1,158 +1,94 @@
-.analytics-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  padding: 20px;
-  gap: 16px;
+/* ══════════════════════════════════════════════════════
+   ANALYTICS — Obsidian Terminal Aesthetic + ECharts
+   ══════════════════════════════════════════════════════ */
+
+.analytics-page {
+  height: 100vh;
+  overflow: hidden;
 }
 
+/* ─── HEADER + KPI STRIP ────────────────────────────── */
 .analytics-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: var(--bg-secondary);
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.analytics-header h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--accent);
-  font-family: var(--mono-font);
-}
-
-.symbol-selector {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-family: var(--mono-font);
-  font-size: 12px;
-}
-
-.symbol-selector label {
-  color: var(--text-secondary);
-}
-
-.symbol-selector select {
-  padding: 6px 10px;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-family: var(--mono-font);
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.symbol-selector select:hover {
-  border-color: var(--accent);
-}
-
-.symbol-selector select option {
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.charts-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  min-height: 0;
-}
-
-.chart-wrapper {
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  min-height: 0;
-  height: 100%;
-}
-
-.chart-title {
-  font-family: var(--mono-font);
-  font-size: 12px;
-  color: var(--accent);
-  font-weight: 600;
-  margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   flex-shrink: 0;
 }
 
-.line-chart-wrapper {
-  grid-column: 1;
+.kpi-strip {
+  display: flex;
+  gap: 8px;
 }
 
-.bar-chart-wrapper {
-  grid-column: 2;
+.kpi-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  min-width: 100px;
 }
 
-canvas {
+.kpi-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-tertiary);
+}
+
+.kpi-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── CHARTS AREA ────────────────────────────────────── */
+.charts-area {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* ─── CHART CARD ─────────────────────────────────────── */
+.chart-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chart-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ─── ECHART CONTAINER ───────────────────────────────── */
+.echart {
   flex: 1;
   min-height: 0;
-  max-height: 400px;
-  display: block;
+  /* ECharts requires an explicit pixel height; we inherit via flex */
+  height: 100%;
 }
 
-.empty-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  color: var(--text-secondary);
-  font-family: var(--mono-font);
-}
+/* ─── TYPOGRAPHY ─────────────────────────────────────── */
+.font-mono  { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.c-emerald  { color: var(--emerald); }
 
-.empty-message {
-  font-size: 14px;
-}
-
-@media (max-width: 1400px) {
-  .charts-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .line-chart-wrapper {
-    grid-column: 1;
-  }
-
-  .bar-chart-wrapper {
-    grid-column: 1;
-  }
-}
-
-@media (max-width: 1280px) {
-  .analytics-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
-  .analytics-header h2 {
-    width: 100%;
-  }
-
-  .symbol-selector {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .charts-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  canvas {
-    min-height: 250px;
-  }
+/* ─── RESPONSIVE ─────────────────────────────────────── */
+@media (max-width: 1300px) {
+  .charts-area { grid-template-columns: 1fr; }
+  .kpi-strip   { flex-wrap: wrap; }
 }

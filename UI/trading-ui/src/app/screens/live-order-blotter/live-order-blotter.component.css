@@ -1,196 +1,136 @@
-.blotter-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  padding: 20px;
-  gap: 16px;
-}
+/* ══════════════════════════════════════════════════════
+   LIVE BLOTTER — 8-column condensed layout
+   Obsidian Terminal · JetBrains Mono · tabular-nums
+   ══════════════════════════════════════════════════════ */
 
-.blotter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--bg-secondary);
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.header-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.pause-button {
-  padding: 8px 16px;
-  background-color: var(--accent);
-  color: #000;
-  border: none;
-  border-radius: 4px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--mono-font);
-  transition: all 200ms ease-out;
-}
-
-.pause-button:hover {
-  opacity: 0.8;
-}
-
-.pause-button.paused {
-  background-color: #ff9f43;
-}
-
-.symbol-filter {
-  padding: 8px 12px;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-family: var(--mono-font);
-  cursor: pointer;
-  min-width: 120px;
-}
-
-.symbol-filter:hover {
-  border-color: var(--accent);
-}
-
-.symbol-filter option {
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.trade-count {
-  font-family: var(--mono-font);
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-
-.table-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+.blotter-page {
+  height: 100vh;
   overflow: hidden;
-  background-color: var(--bg-secondary);
 }
 
-.trades-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--mono-font);
-  font-size: 12px;
-}
-
-.trades-table thead {
-  position: sticky;
-  top: 0;
-  background-color: #0a0a0a;
-  z-index: 10;
-  border-bottom: 2px solid var(--accent);
-}
-
-.trades-table th {
-  padding: 12px 8px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-right: 1px solid var(--border);
-}
-
-.trades-table th:last-child {
-  border-right: none;
-}
-
-.trades-viewport {
+/* ─── TABLE WRAPPER ──────────────────────────────────── */
+.blotter-wrapper {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-height: 0;
 }
 
-.trade-row {
-  display: table-row;
-  border-bottom: 1px solid var(--border);
-  transition: background-color 100ms ease;
+/* ─── COLUMN GRID ────────────────────────────────────── */
+/* 8 columns: DATETIME SYMBOL SIDE EXEC_QTY PRICE B.LEAVES S.LEAVES TRADE_ID */
+.blotter-thead,
+.blotter-row {
+  display: grid;
+  grid-template-columns:
+    /* DATETIME  */  104px
+    /* SYMBOL    */  76px
+    /* SIDE      */  54px
+    /* EXEC QTY  */  64px
+    /* PRICE     */  84px
+    /* B.LEAVES  */  72px
+    /* S.LEAVES  */  72px
+    /* TRADE ID  */  1fr;
+  align-items: center;
 }
 
-.trade-row:hover {
-  background-color: #1a2a2a;
+/* ─── COLUMN HEADER ──────────────────────────────────── */
+.blotter-thead {
+  padding: 8px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
-.trades-table td {
-  padding: 8px;
-  border-right: 1px solid var(--border);
-  color: var(--text-primary);
+/* ─── VIRTUAL SCROLL VIEWPORT ────────────────────────── */
+.blotter-viewport {
+  flex: 1;
+  min-height: 0;
 }
 
-.trades-table td:last-child {
-  border-right: none;
+/* ─── DATA ROWS — condensed (28px height) ────────────── */
+.blotter-row {
+  padding: 0 14px;
+  height: 28px;
+  border-bottom: 1px solid rgba(255,255,255,0.028);
+  transition: background 0.08s ease;
+  position: relative;
 }
 
-.col-time {
-  width: 12%;
-  color: var(--text-secondary);
+/* Left-edge side accent bar */
+.blotter-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
 }
 
-.col-symbol {
-  width: 15%;
-  font-weight: 600;
-  color: var(--accent);
+.blotter-row:hover           { background: var(--surface-hover); }
+.row--buy::before            { background: var(--emerald); opacity: 1; }
+.row--sell::before           { background: var(--crimson);  opacity: 1; }
+
+/* Cyber-emerald flash on new trade entry */
+.row--new {
+  animation: row-flash 0.8s ease-out;
 }
 
-.col-side {
-  width: 12%;
-  font-weight: 600;
-  text-transform: uppercase;
+@keyframes row-flash {
+  0%   { background: rgba(16,185,129,0.10); }
+  100% { background: transparent; }
 }
 
-.side-buy {
-  color: #22c55e;
+/* ─── CELL CLASSES ───────────────────────────────────── */
+.bt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.bt-time    { font-size: 10.5px; letter-spacing: 0; }
+.bt-symbol  { font-size: 11px; }
+.bt-side    { }
+.bt-qty     { font-size: 11px; font-variant-numeric: tabular-nums; }
+.bt-price   { font-size: 11px; font-variant-numeric: tabular-nums; }
+.bt-bleaves { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.bt-sleaves { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.bt-id      { font-size: 9.5px; padding-left: 6px; }
+
+/* ─── SIDE PILLS ─────────────────────────────────────── */
+.side-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  min-width: 36px;
 }
 
-.side-sell {
-  color: #ff6b6b;
-}
+.side-buy   { color: var(--emerald);  background: var(--emerald-dim); }
+.side-sell  { color: var(--crimson);  background: var(--crimson-dim); }
+.side-match { color: var(--sky);      background: var(--sky-dim); }
 
-.side-match {
-  color: #38bdf8;
-}
+/* ─── COLOR HELPERS ──────────────────────────────────── */
+.font-mono       { font-family: var(--font-mono); }
+.fw-600          { font-weight: 600; }
+.fw-700          { font-weight: 700; }
+.text-right      { text-align: right; }
+.c-emerald       { color: var(--emerald); }
+.c-crimson       { color: var(--crimson); }
+.c-secondary     { color: var(--text-secondary); }
 
-.col-qty {
-  width: 15%;
-  text-align: right;
-  padding-right: 16px;
-}
+/* Leaves columns — faint tint, not full accent */
+.c-emerald-dim   { color: rgba(16,185,129,0.6); }
+.c-crimson-dim   { color: rgba(239,68,68,0.6); }
 
-.col-price {
-  width: 18%;
-  text-align: right;
-  padding-right: 16px;
-  color: var(--text-primary);
-}
-
-.col-id {
-  width: 28%;
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-
-@media (max-width: 1280px) {
-  .col-id {
-    display: none;
-  }
-
-  .col-symbol {
-    width: 20%;
-  }
-
-  .col-time {
-    width: 15%;
-  }
-}
+/* Trade ID — 50% opacity as specified */
+.c-id            { color: var(--text-tertiary); opacity: 0.55; }

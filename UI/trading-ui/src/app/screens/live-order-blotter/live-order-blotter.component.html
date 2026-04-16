@@ -1,54 +1,112 @@
-<div class="blotter-container">
-  <div class="blotter-header">
-    <div class="header-controls">
-      <button class="pause-button" (click)="togglePause()" [class.paused]="isPaused">
-        {{ isPaused ? '▶ Resume' : '⏸ Pause' }}
-      </button>
-      
-      <select class="symbol-filter" (change)="onSymbolChange($event)">
-        <option value="">All Symbols</option>
-        <option *ngFor="let symbol of availableSymbols" [value]="symbol">
-          {{ symbol }}
-        </option>
-      </select>
+<div class="page blotter-page">
+
+  <!-- ── Header ── -->
+  <div class="page-header">
+    <div class="page-title">
+      <h2>Live Blotter</h2>
+      <span class="page-badge">REAL-TIME</span>
+      <span class="count-badge font-mono">{{ filteredTrades.length }}&thinsp;/&thinsp;{{ recentTrades.length }}</span>
     </div>
-    <div class="trade-count">
-      {{ filteredTrades.length }} / {{ recentTrades.length }} trades
+    <div class="controls">
+      <select class="select-obsidian" (change)="onSymbolChange($event)" id="blotter-symbol-filter">
+        <option value="">All Symbols</option>
+        <option *ngFor="let s of availableSymbols" [value]="s">{{ s }}</option>
+      </select>
+      <button
+        class="btn-obsidian"
+        [class.active]="isPaused"
+        (click)="togglePause()"
+        id="blotter-pause-btn">
+        <!-- Pause icon -->
+        <svg *ngIf="!isPaused" width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="5"  y="3" width="4" height="18" rx="1"/>
+          <rect x="15" y="3" width="4" height="18" rx="1"/>
+        </svg>
+        <!-- Play icon -->
+        <svg *ngIf="isPaused" width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5,3 19,12 5,21"/>
+        </svg>
+        {{ isPaused ? 'RESUME' : 'PAUSE' }}
+      </button>
     </div>
   </div>
 
-  <div class="table-wrapper">
-    <table class="trades-table">
-      <thead>
-        <tr>
-          <th class="col-time">DateTime</th>
-          <th class="col-symbol">Symbol</th>
-          <th class="col-side">Side</th>
-          <th class="col-qty">Qty</th>
-          <th class="col-price">Price</th>
-          <th class="col-id">Trade ID</th>
-        </tr>
-      </thead>
-    </table>
+  <!-- ── Table ── -->
+  <div class="blotter-wrapper">
 
-    <cdk-virtual-scroll-viewport itemSize="32" class="trades-viewport">
-      <table class="trades-table">
-        <tbody>
-          <tr 
-            *cdkVirtualFor="let trade of filteredTrades"
-            class="trade-row"
-          >
-            <td class="col-time">{{ formatDateTime(getTime(trade)) }}</td>
-            <td class="col-symbol">{{ trade.symbol }}</td>
-            <td class="col-side" [ngClass]="getSideClass(trade.side)">
-              {{ trade.side }}
-            </td>
-            <td class="col-qty">{{ getQty(trade) }}</td>
-            <td class="col-price">{{ formatPrice(getPrice(trade)) }}</td>
-            <td class="col-id">{{ getTradeId(trade) }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- Sticky column header -->
+    <div class="blotter-thead">
+      <div class="bt bt-time">DATETIME</div>
+      <div class="bt bt-symbol">SYMBOL</div>
+      <div class="bt bt-side">SIDE</div>
+      <div class="bt bt-qty text-right">EXEC QTY</div>
+      <div class="bt bt-price text-right">PRICE</div>
+      <div class="bt bt-bleaves text-right">B.LEAVES</div>
+      <div class="bt bt-sleaves text-right">S.LEAVES</div>
+      <div class="bt bt-id">TRADE ID</div>
+    </div>
+
+    <!-- Virtual scroll body -->
+    <cdk-virtual-scroll-viewport itemSize="28" class="blotter-viewport">
+      <div
+        *cdkVirtualFor="let trade of filteredTrades; trackBy: trackByTradeId"
+        class="blotter-row"
+        [@rowEnter]
+        [class.row--new]="isNewRow(trade)"
+        [class.row--buy]="getTradeSide(trade) === 'BUY'"
+        [class.row--sell]="getTradeSide(trade) === 'SELL'"
+      >
+        <!-- DATETIME -->
+        <div class="bt bt-time font-mono c-secondary">{{ formatTime(getTime(trade)) }}</div>
+
+        <!-- SYMBOL -->
+        <div class="bt bt-symbol font-mono fw-600 c-emerald">{{ trade.symbol }}</div>
+
+        <!-- SIDE -->
+        <div class="bt bt-side">
+          <span class="side-pill" [class]="getSideClass(getTradeSide(trade))">
+            {{ getTradeSide(trade) }}
+          </span>
+        </div>
+
+        <!-- EXEC QTY -->
+        <div class="bt bt-qty font-mono text-right">{{ getQty(trade) }}</div>
+
+        <!-- PRICE -->
+        <div class="bt bt-price font-mono text-right fw-600">{{ formatPrice(getPrice(trade)) }}</div>
+
+        <!-- BUY LEAVES -->
+        <div class="bt bt-bleaves font-mono text-right c-emerald-dim">
+          {{ trade.buyOrderId ? (trade.leavesQty ?? '—') : '—' }}
+        </div>
+
+        <!-- SELL LEAVES -->
+        <div class="bt bt-sleaves font-mono text-right c-crimson-dim">
+          {{ trade.sellOrderId ? (trade.leavesQty ?? '—') : '—' }}
+        </div>
+
+        <!-- TRADE ID -->
+        <div class="bt bt-id font-mono c-id" [title]="trade.execId || trade.orderId || ''">
+          {{ (trade.execId || trade.orderId || '—') | slice:0:20 }}&hellip;
+        </div>
+      </div>
     </cdk-virtual-scroll-viewport>
+
+    <!-- Skeleton while waiting for first data -->
+    <app-skeleton-rows
+      *ngIf="recentTrades.length === 0"
+      [rows]="14" [columns]="8">
+    </app-skeleton-rows>
+
+    <!-- True empty — connected but filter has no results -->
+    <div class="empty-state" *ngIf="filteredTrades.length === 0 && recentTrades.length > 0">
+      <div class="empty-pulse">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+      </div>
+      <p>No trades match the current filter.</p>
+    </div>
+
   </div>
 </div>

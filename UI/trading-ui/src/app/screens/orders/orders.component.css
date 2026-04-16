@@ -1,0 +1,144 @@
+/* ══════════════════════════════════════════════════════
+   ORDERS — Obsidian Terminal · 8-column condensed grid
+   ══════════════════════════════════════════════════════ */
+
+.orders-page {
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── TABLE WRAPPER ──────────────────────────────────── */
+.orders-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ─── COLUMN GRID ────────────────────────────────────── */
+/*
+  ORDER ID | SYMBOL | SIDE | QTY | FILLED / TOTAL | PRICE | STATUS | LAST UPDATED
+  140px      80px    54px   52px    200px            80px   100px    1fr
+*/
+.orders-thead,
+.order-row {
+  display: grid;
+  grid-template-columns: 140px 80px 54px 52px 200px 80px 100px 1fr;
+  align-items: center;
+}
+
+/* ─── COLUMN HEADER ──────────────────────────────────── */
+.orders-thead {
+  padding: 9px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.oc { align-self: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px; }
+
+/* ─── VIRTUAL SCROLL ─────────────────────────────────── */
+.orders-viewport {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ─── ROWS — condensed 34px ──────────────────────────── */
+.order-row {
+  padding: 0 16px;
+  height: 34px;
+  border-bottom: 1px solid rgba(255,255,255,0.028);
+  transition: background 0.08s ease;
+  position: relative;
+}
+
+.order-row:hover   { background: var(--surface-hover); }
+.row-filled        { opacity: 0.7; }
+.row-cancelled     { opacity: 0.45; }
+
+/* ─── FILL BAR ────────────────────────────────────────── */
+.fill-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 8px;
+}
+
+.fill-bar-track {
+  flex: 1;
+  height: 3px;
+  background: var(--surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+  min-width: 40px;
+  max-width: 90px;
+}
+
+.fill-bar-inner {
+  height: 100%;
+  background: rgba(255,255,255,0.22);
+  border-radius: 2px;
+  transition: width 0.5s ease, background 0.3s ease;
+}
+
+.fill-bar-inner.full {
+  background: var(--emerald);
+  box-shadow: 0 0 5px var(--emerald-glow);
+}
+
+.fill-pct { white-space: nowrap; flex-shrink: 0; }
+
+/* ─── STATUS BADGES ───────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.badge-new        { color: var(--sky);     background: var(--sky-dim); }
+.badge-partial    { color: var(--amber);   background: var(--amber-dim); }
+.badge-filled     { color: var(--emerald); background: var(--emerald-dim); }
+.badge-cancelled  { color: var(--text-tertiary); background: var(--surface-2); }
+
+/* ─── SIDE PILLS ─────────────────────────────────────── */
+.side-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  min-width: 36px;
+}
+
+.side-buy  { color: var(--emerald); background: var(--emerald-dim); }
+.side-sell { color: var(--crimson); background: var(--crimson-dim); }
+
+/* ─── TYPOGRAPHY HELPERS ─────────────────────────────── */
+.font-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.text-10      { font-size: 10px; }
+.text-11      { font-size: 11px; }
+.fw-600       { font-weight: 600; }
+.text-right   { text-align: right; }
+.c-emerald    { color: var(--emerald); }
+.c-secondary  { color: var(--text-secondary); }
+.c-tertiary   { color: var(--text-tertiary); }
+.tz-btn       { font-variant-numeric: normal; }

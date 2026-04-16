@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.89.0",
+    "antigravity": "^0.0.0",
+    "caveman": "^0.1.6"
+  }
+}

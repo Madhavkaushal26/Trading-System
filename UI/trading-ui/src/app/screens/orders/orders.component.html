@@ -1,0 +1,94 @@
+<div class="page orders-page">
+
+  <!-- ── Header ── -->
+  <div class="page-header">
+    <div class="page-title">
+      <h2>Orders</h2>
+      <span class="count-badge font-mono">{{ filteredOrders.length }} / {{ allOrders.length }}</span>
+    </div>
+    <div class="controls">
+      <button class="btn-obsidian tz-btn" (click)="toggleTimezone()" id="orders-tz-toggle">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+        {{ userTimezone }}
+      </button>
+      <select class="select-obsidian" (change)="filterByStatus($event)" id="orders-status-filter">
+        <option value="">All Status</option>
+        <option value="NEW">New</option>
+        <option value="PARTIAL">Partially Filled</option>
+        <option value="FILLED">Filled</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+      <select class="select-obsidian" (change)="filterBySymbol($event)" id="orders-symbol-filter">
+        <option value="">All Symbols</option>
+        <option *ngFor="let s of availableSymbols" [value]="s">{{ s }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ── Table ── -->
+  <div class="orders-wrapper">
+
+    <!-- Column header -->
+    <div class="orders-thead">
+      <div class="oc oc-id">ORDER ID</div>
+      <div class="oc oc-symbol">SYMBOL</div>
+      <div class="oc oc-side">SIDE</div>
+      <div class="oc oc-qty text-right">QTY</div>
+      <div class="oc oc-fill">FILLED / TOTAL</div>
+      <div class="oc oc-price text-right">PRICE</div>
+      <div class="oc oc-status">STATUS</div>
+      <div class="oc oc-time">LAST UPDATED</div>
+    </div>
+
+    <!-- Virtual scroll body -->
+    <cdk-virtual-scroll-viewport itemSize="40" class="orders-viewport">
+      <div
+        *cdkVirtualFor="let order of filteredOrders; trackBy: trackByOrderId"
+        class="order-row"
+        [class]="'row-' + order.status.toLowerCase()"
+      >
+        <div class="oc oc-id font-mono text-10 c-tertiary">{{ order.orderId | slice:0:16 }}&hellip;</div>
+        <div class="oc oc-symbol font-mono fw-600 c-emerald">{{ order.symbol }}</div>
+        <div class="oc oc-side">
+          <span class="side-pill" [class]="getSideClass(order.side)">{{ order.side }}</span>
+        </div>
+        <div class="oc oc-qty font-mono text-right">{{ order.quantity }}</div>
+        <div class="oc oc-fill">
+          <div class="fill-bar">
+            <div class="fill-bar-track">
+              <div class="fill-bar-inner" [style.width]="getFillPercent(order) + '%'"
+                   [class.full]="getFillPercent(order) === 100"></div>
+            </div>
+            <span class="fill-pct font-mono text-10 c-secondary">{{ order.filledQty }}/{{ order.quantity }}</span>
+          </div>
+        </div>
+        <div class="oc oc-price font-mono text-right">${{ formatPrice(order.price) }}</div>
+        <div class="oc oc-status">
+          <span class="badge" [class]="getStatusBadgeClass(order.status)">{{ order.status }}</span>
+        </div>
+        <div class="oc oc-time font-mono text-11 c-secondary">{{ formatTime(order.lastUpdated) }}</div>
+      </div>
+    </cdk-virtual-scroll-viewport>
+
+    <!-- Empty / Loading state -->
+    <ng-container *ngIf="filteredOrders.length === 0">
+      <app-skeleton-rows
+        *ngIf="allOrders.length === 0"
+        [rows]="12" [columns]="8">
+      </app-skeleton-rows>
+      <div class="empty-state" *ngIf="allOrders.length > 0">
+        <div class="empty-pulse">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+          </svg>
+        </div>
+        <p>No orders match the selected filters.</p>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

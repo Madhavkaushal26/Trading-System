@@ -1,41 +1,75 @@
-<div class="analytics-container">
+<div class="page analytics-page">
+
+  <!-- ── Header with KPI tiles ── -->
   <div class="analytics-header">
-    <h2>Trading Analytics</h2>
-    <div class="symbol-selector">
-      <label for="symbolSelect">Chart Symbol:</label>
-      <select id="symbolSelect" (change)="onSymbolChange($event)" [value]="selectedSymbol">
-        <option *ngFor="let symbol of availableSymbols" [value]="symbol">
-          {{ symbol }}
-        </option>
+    <div class="page-title">
+      <h2>Analytics</h2>
+      <select class="select-obsidian" (change)="onSymbolChange($event)" id="analytics-symbol-select">
+        <option *ngFor="let s of availableSymbols" [value]="s">{{ s }}</option>
       </select>
     </div>
-  </div>
 
-  <div class="charts-grid">
-    <div class="chart-wrapper line-chart-wrapper">
-      <div class="chart-title">Last 50 Prices - {{ selectedSymbol }}</div>
-      <canvas 
-        #lineChart
-        baseChart
-        type="line"
-        [data]="lineChartData"
-        [options]="lineChartOptions"
-      ></canvas>
-    </div>
-
-    <div class="chart-wrapper bar-chart-wrapper">
-      <div class="chart-title">Trade Volume by Symbol</div>
-      <canvas 
-        #barChart
-        baseChart
-        type="bar"
-        [data]="barChartData"
-        [options]="barChartOptions"
-      ></canvas>
+    <!-- KPI tiles -->
+    <div class="kpi-strip">
+      <div class="kpi-tile">
+        <span class="kpi-label font-mono">TRADES</span>
+        <span class="kpi-value font-mono">{{ kpi.totalTrades }}</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label font-mono">VOLUME</span>
+        <span class="kpi-value font-mono">{{ kpi.totalVolume | number }}</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label font-mono">AVG PRICE</span>
+        <span class="kpi-value font-mono c-emerald">{{ kpi.avgPrice | number:'1.2-2' }}</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label font-mono">HIGH</span>
+        <span class="kpi-value font-mono c-emerald">{{ kpi.maxPrice | number:'1.2-2' }}</span>
+      </div>
     </div>
   </div>
 
-  <div *ngIf="recentTrades.length === 0" class="empty-state">
-    <div class="empty-message">Waiting for trade data...</div>
+  <!-- ── Charts ── -->
+  <div class="charts-area" *ngIf="recentTrades.length > 0; else noData">
+
+    <!-- Line chart: price timeline -->
+    <div class="chart-card">
+      <div class="chart-label font-mono">
+        PRICE TIMELINE — LAST 50 EXECUTIONS · {{ selectedSymbol }}
+      </div>
+      <div
+        echarts
+        [options]="lineChartOption"
+        [merge]="lineChartMerge"
+        class="echart"
+        id="line-chart"
+      ></div>
+    </div>
+
+    <!-- Bar chart: volume by symbol -->
+    <div class="chart-card">
+      <div class="chart-label font-mono">TRADE VOLUME BY SYMBOL</div>
+      <div
+        echarts
+        [options]="barChartOption"
+        [merge]="barChartMerge"
+        class="echart"
+        id="bar-chart"
+      ></div>
+    </div>
+
   </div>
+
+  <ng-template #noData>
+    <div class="empty-state">
+      <div class="empty-pulse">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+      </div>
+      <p>Awaiting trade data for analytics…</p>
+    </div>
+  </ng-template>
+
 </div>

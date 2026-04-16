@@ -1,0 +1,220 @@
+<div class="dashboard">
+
+  <!-- ════════════════════════════════════════════════
+       HERO SECTION — "The Obsidian Terminal" Opening
+       ════════════════════════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-inner">
+
+      <!-- Live status badge -->
+      <div class="hero-badge">
+        <span class="badge-pulse-dot" [class.badge-pulse-dot--error]="(connectionStatus$ | async) === 'DISCONNECTED'"></span>
+        <span class="font-mono text-10">{{ connectionStatus$ | async }} · Trading System V2</span>
+      </div>
+
+      <!-- System name -->
+      <h1 class="hero-title">
+        TRADING<span class="hero-title-accent">_SYSTEM</span>
+        <br>
+        <span class="hero-title-v2">_V2</span>
+      </h1>
+
+      <!-- Architecture description -->
+      <p class="hero-description">
+        High-performance order matching engine over a
+        <span class="hl">PostgreSQL</span> &amp; <span class="hl">Docker</span> microservices backbone.
+        Real-time event pipeline via
+        <span class="hl">WebSocket&nbsp;·&nbsp;STOMP</span>.
+        Reactive frontend built with <span class="hl">Angular&nbsp;17&nbsp;+&nbsp;RxJS</span>.
+      </p>
+
+      <!-- Tech stack chips -->
+      <div class="tech-chips">
+        <span class="chip">PostgreSQL</span>
+        <span class="chip">Docker / Compose</span>
+        <span class="chip">WebSocket · STOMP</span>
+        <span class="chip">Angular 17</span>
+        <span class="chip">RxJS Observables</span>
+        <span class="chip">Spring Boot</span>
+        <span class="chip">Apache ECharts</span>
+      </div>
+
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="scroll-cue">
+      <svg class="scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+      <span class="font-mono text-10 c-secondary">MISSION CONTROL</span>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════
+       BENTO GRID — 4 live preview cards
+       ════════════════════════════════════════════════ -->
+  <section class="bento-section">
+
+    <div class="section-label">
+      <span class="font-mono text-10 c-secondary">MISSION CONTROL</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="bento-grid">
+
+      <!-- ── 1. LIVE BLOTTER ── large, top-left 2×1 ────────── -->
+      <div class="bento-card bento-blotter" obsidianReveal [revealDelay]="0">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="status-dot status-dot--live"></span>
+            <span class="font-mono card-title-text">LIVE BLOTTER</span>
+          </div>
+          <a routerLink="/live" class="card-link">
+            View All
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="blotter-preview">
+          <!-- Header row -->
+          <div class="blotter-head">
+            <span>TIME</span>
+            <span>SYMBOL</span>
+            <span>SIDE</span>
+            <span class="text-right">PRICE</span>
+            <span class="text-right">QTY</span>
+            <span class="text-right">VALUE</span>
+          </div>
+          <!-- Data rows -->
+          <div class="blotter-rows" *ngIf="previewTrades.length > 0; else blotterLoading">
+            <div class="blotter-row" *ngFor="let t of previewTrades">
+              <span class="font-mono text-11 c-secondary">{{ getTradeTime(t) }}</span>
+              <span class="font-mono text-11 c-emerald fw-600">{{ t.symbol }}</span>
+              <span class="font-mono text-11 fw-700"
+                [class.c-emerald]="(t.side || '').toUpperCase() === 'BUY'"
+                [class.c-crimson]="(t.side || '').toUpperCase() === 'SELL'">
+                {{ (t.side || 'MATCH').toUpperCase() }}
+              </span>
+              <span class="font-mono text-11 text-right">{{ getTradePrice(t) }}</span>
+              <span class="font-mono text-11 text-right c-secondary">{{ getTradeQty(t) }}</span>
+              <span class="font-mono text-11 text-right c-secondary">{{ getTradeValue(t) }}</span>
+            </div>
+          </div>
+          <ng-template #blotterLoading>
+            <app-skeleton-rows [rows]="6" [columns]="6"></app-skeleton-rows>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- ── 2. ORDERS ── top-right 1×1 ─────────────────────── -->
+      <div class="bento-card bento-orders" obsidianReveal [revealDelay]="80">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="font-mono card-title-text">ORDERS</span>
+          </div>
+          <a routerLink="/orders" class="card-link">
+            View All
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="order-stats">
+          <div class="stat-row">
+            <span class="stat-label">TOTAL</span>
+            <span class="stat-value font-mono">{{ orderStats.total }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">NEW</span>
+            <span class="stat-value font-mono c-sky">{{ orderStats.newest }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">PARTIAL</span>
+            <span class="stat-value font-mono c-amber">{{ orderStats.partial }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">FILLED</span>
+            <span class="stat-value font-mono c-emerald">{{ orderStats.filled }}</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">CANCELLED</span>
+            <span class="stat-value font-mono c-secondary">{{ orderStats.cancelled }}</span>
+          </div>
+        </div>
+
+        <!-- Fill ratio bar -->
+        <div class="fill-ratio" *ngIf="orderStats.total > 0">
+          <div class="fill-ratio-label font-mono text-10 c-secondary">FILL RATE</div>
+          <div class="fill-ratio-track">
+            <div class="fill-ratio-bar"
+              [style.width]="(orderStats.filled / orderStats.total * 100) + '%'">
+            </div>
+          </div>
+          <span class="font-mono text-11 c-emerald">{{ (orderStats.filled / orderStats.total * 100) | number:'1.0-0' }}%</span>
+        </div>
+      </div>
+
+      <!-- ── 3. OPTIONS PRICING ── bottom-left 1×1 ──────────── -->
+      <div class="bento-card bento-options" obsidianReveal [revealDelay]="140">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="font-mono card-title-text">OPTIONS</span>
+          </div>
+          <a routerLink="/options" class="card-link">
+            View All
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="options-preview" *ngIf="previewOptions.length > 0; else noOptions">
+          <div class="opt-row-head">
+            <span>CONTRACT</span>
+            <span class="text-right c-emerald">CALL</span>
+            <span class="text-right c-crimson">PUT</span>
+          </div>
+          <div class="opt-row" *ngFor="let o of previewOptions">
+            <span class="font-mono text-11 fw-600">{{ getSymbolLabel(o) }}</span>
+            <span class="font-mono text-11 text-right c-emerald">{{ formatPrice(o.callPrice) }}</span>
+            <span class="font-mono text-11 text-right c-crimson">{{ formatPrice(o.putPrice) }}</span>
+          </div>
+        </div>
+        <ng-template #noOptions>
+          <div class="card-empty">Awaiting option prices…</div>
+        </ng-template>
+      </div>
+
+      <!-- ── 4. ANALYTICS ── bottom-right 2×1 ──────────────── -->
+      <div class="bento-card bento-analytics" obsidianReveal [revealDelay]="200">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="font-mono card-title-text">ANALYTICS</span>
+            <span class="font-mono text-10 c-secondary" *ngIf="sparklineSymbol">· {{ sparklineSymbol }}</span>
+          </div>
+          <a routerLink="/analytics" class="card-link">
+            View All
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+        <!-- ECharts mini sparkline -->
+        <div
+          echarts
+          [options]="sparklineOption"
+          [merge]="sparklineMerge"
+          class="sparkline-chart"
+        ></div>
+        <div class="sparkline-label font-mono text-10 c-secondary" *ngIf="!sparklineSymbol">
+          Awaiting price data…
+        </div>
+      </div>
+
+    </div><!-- /bento-grid -->
+  </section>
+
+</div>

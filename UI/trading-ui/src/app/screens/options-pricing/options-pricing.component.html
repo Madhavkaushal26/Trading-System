@@ -1,52 +1,115 @@
-<div class="options-container">
-  <div class="options-header">
-    <h2>Options Pricing</h2>
-    <div class="option-count">{{ sortedSymbols.length }} contracts</div>
-  </div>
+<div class="page options-page">
 
-  <div class="cards-grid">
-    <div 
-      *ngFor="let symbol of sortedSymbols"
-      class="option-card"
-      [class.pulse]="hasPulse(symbol)"
-    >
-      <div class="card-header">
-        <div class="symbol">{{ getOptionData(symbol)?.symbol || symbol.split('_')[0] }}</div>
-        <div class="strike-info">
-          <span class="strike-badge">Strike: {{ symbol.split('_')[1] }}</span>
-          <span class="type-badge" [class.call-badge]="symbol.includes('CALL')" [class.put-badge]="symbol.includes('PUT')">
-            {{ symbol.includes('CALL') ? 'CALL' : 'PUT' }}
-          </span>
-        </div>
-        <div class="timestamp">{{ formatDateTime(getOptionData(symbol)?.eventTime || '') }}</div>
-      </div>
-
-      <div class="card-body">
-        <div class="price-row">
-          <div class="price-label">Spot</div>
-          <div class="price-value">{{ formatPrice(getOptionData(symbol)?.spotPrice || 0) }}</div>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="price-row call-row">
-          <div class="price-label">Call</div>
-          <div class="price-value call">{{ formatPrice(getOptionData(symbol)?.callPrice || 0) }}</div>
-        </div>
-
-        <div class="price-row put-row">
-          <div class="price-label">Put</div>
-          <div class="price-value put">{{ formatPrice(getOptionData(symbol)?.putPrice || 0) }}</div>
-        </div>
-      </div>
-
-      <div class="card-footer">
-        <div class="contract-id">{{ getOptionData(symbol)?.contractId }}</div>
-      </div>
+  <!-- ── Header ── -->
+  <div class="page-header">
+    <div class="page-title">
+      <h2>Options Pricing</h2>
+      <span class="page-badge">LIVE</span>
+      <span class="count-badge font-mono">{{ sortedSymbols.length }} contracts</span>
     </div>
   </div>
 
-  <div *ngIf="sortedSymbols.length === 0" class="empty-state">
-    <div class="empty-message">Waiting for option prices...</div>
+  <!-- ── Cards Grid ── -->
+  <div class="options-grid" *ngIf="sortedSymbols.length > 0; else noOptions">
+    <div
+      *ngFor="let symbol of sortedSymbols"
+      class="option-card"
+      [class.card--pulse]="hasPulse(symbol)"
+      [@cardEnter]
+    >
+      <!-- ── Card Header ─────────────────────────────── -->
+      <div class="card-top">
+
+        <!-- Left: Ticker + Type badge -->
+        <div class="card-left">
+          <div class="card-ticker font-mono">{{ getOptionData(symbol)?.symbol || symbol.split('_')[0] }}</div>
+          <span class="type-badge"
+            [class.type-call]="getContractType(symbol) === 'CALL'"
+            [class.type-put]="getContractType(symbol) === 'PUT'">
+            {{ getContractType(symbol) }}
+          </span>
+        </div>
+
+        <!-- Right: Strike + Time -->
+        <div class="card-right">
+          <div class="strike-label font-mono">K&thinsp;{{ getStrike(symbol) }}</div>
+          <div class="card-time font-mono">{{ formatTime(getOptionData(symbol)?.eventTime || '') }}</div>
+        </div>
+
+      </div>
+
+      <!-- ── Spot Price — large focal element ────────── -->
+      <div class="spot-section">
+        <span class="spot-label font-mono">SPOT</span>
+        <span class="spot-price font-mono">
+          {{ formatPrice(getOptionData(symbol)?.spotPrice || 0) }}
+        </span>
+        <span class="spot-delta font-mono" [class]="getDeltaClass(getDelta(symbol, 'spot'))">
+          {{ getDeltaArrow(getDelta(symbol, 'spot')) }}
+          <ng-container *ngIf="getDelta(symbol, 'spot') !== 0">
+            {{ getDelta(symbol, 'spot') | number:'1.2-2' }}
+          </ng-container>
+        </span>
+      </div>
+
+      <!-- ── Call / Put rows ─────────────────────────── -->
+      <div class="price-rows">
+
+        <!-- CALL -->
+        <div class="price-row price-row--call">
+          <div class="pr-label font-mono c-emerald">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" class="pr-arrow">
+              <polygon points="12,4 22,20 2,20"/>
+            </svg>
+            CALL
+          </div>
+          <div class="pr-value font-mono c-emerald">{{ formatPrice(getOptionData(symbol)?.callPrice || 0) }}</div>
+          <div class="pr-delta font-mono" [class]="getDeltaClass(getDelta(symbol, 'call'))">
+            {{ getDeltaArrow(getDelta(symbol, 'call')) }}
+            <ng-container *ngIf="getDelta(symbol, 'call') !== 0">
+              {{ getDelta(symbol, 'call') | number:'1.2-2' }}
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="pr-divider"></div>
+
+        <!-- PUT -->
+        <div class="price-row price-row--put">
+          <div class="pr-label font-mono c-crimson">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" class="pr-arrow">
+              <polygon points="12,20 22,4 2,4"/>
+            </svg>
+            PUT
+          </div>
+          <div class="pr-value font-mono c-crimson">{{ formatPrice(getOptionData(symbol)?.putPrice || 0) }}</div>
+          <div class="pr-delta font-mono" [class]="getDeltaClass(getDelta(symbol, 'put'))">
+            {{ getDeltaArrow(getDelta(symbol, 'put')) }}
+            <ng-container *ngIf="getDelta(symbol, 'put') !== 0">
+              {{ getDelta(symbol, 'put') | number:'1.2-2' }}
+            </ng-container>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── Contract ID footer ────────────────────────── -->
+      <div class="card-footer font-mono">{{ getOptionData(symbol)?.contractId }}</div>
+
+    </div>
   </div>
+
+  <!-- Empty state -->
+  <ng-template #noOptions>
+    <div class="empty-state">
+      <div class="empty-pulse">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+      <p>Awaiting option pricing data via WebSocket…</p>
+    </div>
+  </ng-template>
+
 </div>

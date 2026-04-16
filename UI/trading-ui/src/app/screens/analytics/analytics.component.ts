@@ -1,38 +1,38 @@
-import { Component, OnInit, OnDestroy, ViewChild, NgModule } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NgChartsModule } from 'ng2-charts';
-import { ChartConfiguration } from 'chart.js';
+import { NgxEchartsDirective } from 'ngx-echarts';
 import { OrderStoreService } from '../../core/services/order-store.service';
 import { TradeEvent } from '../../core/models/trade-event.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import type { EChartsOption } from 'echarts';
 
 @Component({
   selector: 'app-analytics',
   standalone: true,
-  imports: [CommonModule, NgChartsModule],
+  imports: [CommonModule, NgxEchartsDirective],
   templateUrl: './analytics.component.html',
   styleUrls: ['./analytics.component.css']
 })
 export class AnalyticsComponent implements OnInit, OnDestroy {
-  @ViewChild('lineChart') lineChart: any;
-  @ViewChild('barChart') barChart: any;
+  recentTrades:     TradeEvent[] = [];
+  availableSymbols: string[]     = [];
+  selectedSymbol    = '';
 
-  recentTrades: TradeEvent[] = [];
-  availableSymbols: string[] = [];
-  selectedSymbol: string = '';
+  /* ECharts base options — styling defined once */
+  lineChartOption: EChartsOption = this.buildLineOption();
+  barChartOption:  EChartsOption = this.buildBarOption();
 
-  lineChartData: any;
-  lineChartOptions: ChartConfiguration['options'];
+  /* ECharts merge patches — data updated on every tick */
+  lineChartMerge: EChartsOption = {};
+  barChartMerge:  EChartsOption = {};
 
-  barChartData: any;
-  barChartOptions: ChartConfiguration['options'];
+  /* KPI summary tiles */
+  kpi = { totalTrades: 0, totalVolume: 0, avgPrice: 0, maxPrice: 0 };
 
   private destroy$ = new Subject<void>();
 
-  constructor(private orderStore: OrderStoreService) {
-    this.initializeChartOptions();
-  }
+  constructor(private orderStore: OrderStoreService) {}
 
   ngOnInit(): void {
     this.orderStore.getRecentTrades$()
@@ -44,6 +44,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
           this.selectedSymbol = this.availableSymbols[0];
         }
         this.updateCharts();
+        this.updateKpi();
       });
   }
 
@@ -52,15 +53,14 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  onSymbolChange(event: any): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedSymbol = value;
+  onSymbolChange(event: Event): void {
+    this.selectedSymbol = (event.target as HTMLSelectElement).value;
     this.updateCharts();
+    this.updateKpi();
   }
 
   private updateAvailableSymbols(): void {
-    const symbols = new Set(this.recentTrades.map(t => t.symbol));
-    this.availableSymbols = Array.from(symbols).sort();
+    this.availableSymbols = Array.from(new Set(this.recentTrades.map(t => t.symbol))).sort();
   }
 
   private updateCharts(): void {
@@ -74,96 +74,129 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       .slice(0, 50)
       .reverse();
 
-    const labels = last50.map((t, i) => i + 1);
-    const prices = last50.map(t => t.price);  // Use 'price' not 'execPrice'
-
-    this.lineChartData = {
-      labels,
-      datasets: [
-        {
-          label: `${this.selectedSymbol} Price`,
-          data: prices,
-          borderColor: '#00d4aa',
-          backgroundColor: 'rgba(0, 212, 170, 0.05)',
-          borderWidth: 1.5,
-          fill: true,
-          tension: 0.3,
-          pointRadius: 2,
-          pointBackgroundColor: '#00d4aa',
-          pointBorderColor: '#00d4aa'
-        }
-      ]
+    this.lineChartMerge = {
+      xAxis:  { data: last50.map((_, i) => i + 1) },
+      series: [{ data: last50.map(t => +(t.price ?? 0)) }]
     };
-
-    if (this.lineChart) {
-      this.lineChart.chart?.update();
-    }
   }
 
   private updateBarChart(): void {
-    const volumeBySymbol: { [key: string]: number } = {};
-
-    this.recentTrades.forEach(trade => {
-      if (!volumeBySymbol[trade.symbol]) {
-        volumeBySymbol[trade.symbol] = 0;
-      }
-      volumeBySymbol[trade.symbol] += (trade.quantity || 0);  // Use 'quantity' not 'execQty'
+    const volBySymbol: Record<string, number> = {};
+    this.recentTrades.forEach(t => {
+      volBySymbol[t.symbol] = (volBySymbol[t.symbol] ?? 0) + +(t.quantity ?? 0);
     });
 
-    const symbols = Object.keys(volumeBySymbol).sort();
-    const volumes = symbols.map(s => volumeBySymbol[s]);
+    const symbols = Object.keys(volBySymbol).sort();
+    const volumes = symbols.map(s => volBySymbol[s]);
 
-    this.barChartData = {
-      labels: symbols,
-      datasets: [
-        {
-          label: 'Trade Volume',
-          data: volumes,
-          backgroundColor: symbols.map(s => s === this.selectedSymbol ? '#00d4aa' : '#a0a0a0'),
-          borderColor: '#1a1a1a',
-          borderWidth: 1
+    this.barChartMerge = {
+      yAxis:  { data: symbols },
+      series: [{
+        data: volumes,
+        itemStyle: {
+          color: (p: any) => p.name === this.selectedSymbol
+            ? '#10B981'
+            : 'rgba(255,255,255,0.12)'
         }
-      ]
+      }]
     };
-
-    if (this.barChart) {
-      this.barChart.chart?.update();
-    }
   }
 
-  private initializeChartOptions(): void {
-    const commonOptions = {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          display: true,
-          labels: {
-            color: '#e0e0e0',
-            font: { family: "'Roboto Mono', monospace", size: 11 }
-          }
-        },
-        tooltip: {
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-          titleColor: '#00d4aa',
-          bodyColor: '#e0e0e0',
-          borderColor: '#00d4aa',
-          borderWidth: 1
-        }
+  private updateKpi(): void {
+    const symbolTrades = this.recentTrades.filter(t => t.symbol === this.selectedSymbol);
+    const prices = symbolTrades.map(t => +(t.price ?? t.execPrice ?? 0)).filter(p => p > 0);
+    this.kpi = {
+      totalTrades: symbolTrades.length,
+      totalVolume: symbolTrades.reduce((s, t) => s + +(t.quantity ?? 0), 0),
+      avgPrice:    prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : 0,
+      maxPrice:    prices.length ? Math.max(...prices) : 0
+    };
+  }
+
+  /* ─── ECharts Factory ─────────────────────────────────── */
+  private buildLineOption(): EChartsOption {
+    return {
+      animation: true,
+      animationDuration: 200,
+      backgroundColor: 'transparent',
+      grid: { left: 52, right: 12, top: 12, bottom: 32 },
+      xAxis: {
+        type: 'category',
+        data: [],
+        axisTick:  { show: false },
+        axisLine:  { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+        axisLabel: { color: '#3F3F46', fontFamily: 'JetBrains Mono', fontSize: 10 },
+        splitLine: { show: false }
       },
-      scales: {
-        x: {
-          ticks: { color: '#a0a0a0', font: { family: "'Roboto Mono', monospace", size: 10 } },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' }
-        },
-        y: {
-          ticks: { color: '#a0a0a0', font: { family: "'Roboto Mono', monospace", size: 10 } },
-          grid: { color: 'rgba(255, 255, 255, 0.05)' }
+      yAxis: {
+        type: 'value',
+        position: 'right',
+        axisTick:  { show: false },
+        axisLine:  { show: false },
+        axisLabel: { color: '#3F3F46', fontFamily: 'JetBrains Mono', fontSize: 10, formatter: '{value}' },
+        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)', type: 'dashed' } }
+      },
+      series: [{
+        type: 'line',
+        smooth: 0.4,
+        data: [],
+        symbol: 'none',
+        lineStyle: { color: '#10B981', width: 1.8 },
+        itemStyle: { color: '#10B981' },
+        areaStyle: {
+          color: {
+            type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(16,185,129,0.25)' },
+              { offset: 1, color: 'rgba(16,185,129,0.00)' }
+            ]
+          }
         }
+      }],
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: 'rgba(17,17,19,0.95)',
+        borderColor:     'rgba(255,255,255,0.10)',
+        borderWidth: 1,
+        textStyle: { color: '#F4F4F5', fontFamily: 'JetBrains Mono', fontSize: 11 },
+        axisPointer: { lineStyle: { color: 'rgba(16,185,129,0.4)' } }
       }
     };
+  }
 
-    this.lineChartOptions = { ...commonOptions } as ChartConfiguration['options'];
-    this.barChartOptions = { ...commonOptions } as ChartConfiguration['options'];
+  private buildBarOption(): EChartsOption {
+    return {
+      animation: true,
+      animationDuration: 300,
+      backgroundColor: 'transparent',
+      grid: { left: 80, right: 16, top: 8, bottom: 24 },
+      xAxis: {
+        type: 'value',
+        axisTick:  { show: false },
+        axisLine:  { show: false },
+        axisLabel: { color: '#3F3F46', fontFamily: 'JetBrains Mono', fontSize: 10 },
+        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)', type: 'dashed' } }
+      },
+      yAxis: {
+        type: 'category',
+        data: [],
+        axisTick:  { show: false },
+        axisLine:  { show: false },
+        axisLabel: { color: '#71717A', fontFamily: 'JetBrains Mono', fontSize: 11 }
+      },
+      series: [{
+        type: 'bar',
+        data: [],
+        barMaxWidth: 18,
+        itemStyle: { color: 'rgba(255,255,255,0.12)', borderRadius: [0, 4, 4, 0] as any }
+      }],
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: 'rgba(17,17,19,0.95)',
+        borderColor:     'rgba(255,255,255,0.10)',
+        borderWidth: 1,
+        textStyle: { color: '#F4F4F5', fontFamily: 'JetBrains Mono', fontSize: 11 }
+      }
+    };
   }
 }

@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, isDevMode } from '@angular/core';
 import { RxStomp } from '@stomp/rx-stomp';
-import { Observable, BehaviorSubject, Subject } from 'rxjs';
+import { Observable, BehaviorSubject, ReplaySubject } from 'rxjs';
 import { TradeEvent } from '../models/trade-event.model';
 import { OptionPriceEvent } from '../models/option-price-event.model';
 import SockJS from 'sockjs-client';
@@ -11,8 +11,9 @@ import SockJS from 'sockjs-client';
 export class MarketFeedService {
   private rxStomp: RxStomp;
   private connectionStatusSubject = new BehaviorSubject<string>('DISCONNECTED');
-  private tradesSubject = new Subject<TradeEvent>();
-  private optionsSubject = new Subject<OptionPriceEvent>();
+  /* TD-02: ReplaySubject(1) — any late subscriber gets the last emission immediately */
+  private tradesSubject  = new ReplaySubject<TradeEvent>(1);
+  private optionsSubject = new ReplaySubject<OptionPriceEvent>(1);
 
   trades$: Observable<TradeEvent>;
   options$: Observable<OptionPriceEvent>;
@@ -31,7 +32,7 @@ export class MarketFeedService {
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
-      debug: (msg: string) => console.log('[STOMP]', msg)
+      debug: (msg: string) => { if (isDevMode()) console.log('[STOMP]', msg); }
     });
 
     this.rxStomp.activate();
